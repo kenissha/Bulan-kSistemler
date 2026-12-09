@@ -1,0 +1,76 @@
+seed=0 LR   ML (bulanık yok)         AUC=0.8007 H=0.2832
+seed=0 LR   CBFC c=4, α=0.1          AUC=0.8082 H=0.2855
+seed=0 LR   CBFCN c=4, α=0.1         AUC=0.8078 H=0.2852
+seed=0 LR   CBFCN c=8, α=0.1 (ana)   AUC=0.8067 H=0.2758
+seed=0 LR   CBFCN c=8, α=0           AUC=0.8055 H=0.2941
+seed=0 LR   CBFCN c=8, α=0.25        AUC=0.8042 H=0.2746
+seed=0 LR   CBFCN c=8, δ×0.5         AUC=0.8045 H=0.2750
+seed=0 LR   CBFCN c=8, δ×0.25        AUC=0.8065 H=0.2767
+seed=0 LR   CBFCN c=8, standart      AUC=0.8001 H=0.2818
+seed=0 XGB  ML (bulanık yok)         AUC=0.8438 H=0.3557
+seed=0 XGB  CBFC c=4, α=0.1          AUC=0.8295 H=0.3174
+seed=0 XGB  CBFCN c=4, α=0.1         AUC=0.8372 H=0.3280
+seed=0 XGB  CBFCN c=8, α=0.1 (ana)   AUC=0.8295 H=0.3173
+seed=0 XGB  CBFCN c=8, α=0           AUC=0.8445 H=0.3485
+seed=0 XGB  CBFCN c=8, α=0.25        AUC=0.8176 H=0.2931
+seed=0 XGB  CBFCN c=8, δ×0.5         AUC=0.8297 H=0.3238
+seed=0 XGB  CBFCN c=8, δ×0.25        AUC=0.8286 H=0.3185
+seed=0 XGB  CBFCN c=8, standart      AUC=0.8387 H=0.3384
+seed=1 LR   ML (bulanık yok)         AUC=0.7993 H=0.2776
+seed=1 LR   CBFC c=4, α=0.1          AUC=0.8102 H=0.2860
+seed=1 LR   CBFCN c=4, α=0.1         AUC=0.8107 H=0.2876
+seed=1 LR   CBFCN c=8, α=0.1 (ana)   AUC=0.8077 H=0.2920
+seed=1 LR   CBFCN c=8, α=0           AUC=0.8075 H=0.2861
+seed=1 LR   CBFCN c=8, α=0.25        AUC=0.8047 H=0.2807
+seed=1 LR   CBFCN c=8, δ×0.5         AUC=0.8113 H=0.2907
+seed=1 LR   CBFCN c=8, δ×0.25        AUC=0.8073 H=0.2799
+seed=1 LR   CBFCN c=8, standart      AUC=0.8029 H=0.2792
+seed=1 XGB  ML (bulanık yok)         AUC=0.8395 H=0.3447
+seed=1 XGB  CBFC c=4, α=0.1          AUC=0.8425 H=0.3516
+seed=1 XGB  CBFCN c=4, α=0.1         AUC=0.8443 H=0.3565
+seed=1 XGB  CBFCN c=8, α=0.1 (ana)   AUC=0.8414 H=0.3436
+seed=1 XGB  CBFCN c=8, α=0           AUC=0.8401 H=0.3401
+seed=1 XGB  CBFCN c=8, α=0.25        AUC=0.8308 H=0.3212
+seed=1 XGB  CBFCN c=8, δ×0.5         AUC=0.8386 H=0.3356
+seed=1 XGB  CBFCN c=8, δ×0.25        AUC=0.8382 H=0.3382
+seed=1 XGB  CBFCN c=8, standart      AUC=0.8463 H=0.3567
+seed=2 LR   ML (bulanık yok)         AUC=0.8115 H=0.2971
+seed=2 LR   CBFC c=4, α=0.1          AUC=0.8176 H=0.2985
+seed=2 LR   CBFCN c=4, α=0.1         AUC=0.8171 H=0.2958
+seed=2 LR   CBFCN c=8, α=0.1 (ana)   AUC=0.8107 H=0.2935
+seed=2 LR   CBFCN c=8, α=0           AUC=0.8069 H=0.2974
+seed=2 LR   CBFCN c=8, α=0.25        AUC=0.8073 H=0.2832
+seed=2 LR   CBFCN c=8, δ×0.5         AUC=0.8134 H=0.2961
+seed=2 LR   CBFCN c=8, δ×0.25        AUC=0.8112 H=0.2887
+seed=2 LR   CBFCN c=8, standart      AUC=0.8103 H=0.3006
+seed=2 XGB  ML (bulanık yok)         AUC=0.8402 H=0.3468
+seed=2 XGB  CBFC c=4, α=0.1          AUC=0.8277 H=0.3176
+seed=2 XGB  CBFCN c=4, α=0.1         AUC=0.8362 H=0.3335
+seed=2 XGB  CBFCN c=8, α=0.1 (ana)   AUC=0.8398 H=0.3399
+seed=2 XGB  CBFCN c=8, α=0           AUC=0.8425 H=0.3476
+seed=2 XGB  CBFCN c=8, α=0.25        AUC=0.8274 H=0.3150
+seed=2 XGB  CBFCN c=8, δ×0.5         AUC=0.8388 H=0.3379
+seed=2 XGB  CBFCN c=8, δ×0.25        AUC=0.8271 H=0.3180
+seed=2 XGB  CBFCN c=8, standart      AUC=0.8425 H=0.3472
+                                AUC       H  ...      F1  ort_gurultu_uyeligi
+algo ayar                                    ...                             
+LR   ML (bulanık yok)        0.8039  0.2860  ...  0.2277                  NaN
+     CBFC c=4, α=0.1         0.8120  0.2900  ...  0.2219                  NaN
+     CBFCN c=4, α=0.1        0.8119  0.2895  ...  0.2211               0.0043
+     CBFCN c=8, α=0.1 (ana)  0.8084  0.2871  ...  0.2256               0.0036
+     CBFCN c=8, α=0          0.8067  0.2925  ...  0.2215               0.0036
+     CBFCN c=8, α=0.25       0.8054  0.2795  ...  0.2254               0.0036
+     CBFCN c=8, δ×0.5        0.8097  0.2873  ...  0.2253               0.0132
+     CBFCN c=8, δ×0.25       0.8083  0.2818  ...  0.2259               0.0447
+     CBFCN c=8, standart     0.8044  0.2872  ...  0.2188               0.1112
+XGB  ML (bulanık yok)        0.8411  0.3491  ...  0.2640                  NaN
+     CBFC c=4, α=0.1         0.8332  0.3289  ...  0.2613                  NaN
+     CBFCN c=4, α=0.1        0.8392  0.3393  ...  0.2647               0.0043
+     CBFCN c=8, α=0.1 (ana)  0.8369  0.3336  ...  0.2785               0.0036
+     CBFCN c=8, α=0          0.8423  0.3454  ...  0.2782               0.0036
+     CBFCN c=8, α=0.25       0.8253  0.3098  ...  0.2561               0.0036
+     CBFCN c=8, δ×0.5        0.8357  0.3324  ...  0.2719               0.0132
+     CBFCN c=8, δ×0.25       0.8313  0.3249  ...  0.2575               0.0447
+     CBFCN c=8, standart     0.8425  0.3474  ...  0.2769               0.1112
+
+[18 rows x 7 columns]
