@@ -11,25 +11,41 @@ Gürültü kümeli bulanık k-ortalamalar (FKMN) ile kümeleme tabanlı bulanık
 
 ---
 
-## ⚡ Yeni bir bilgisayarda hızlı kurulum
+## ⚡ Hızlı kurulum
 
-**Gerekenler:** [Python 3.10+](https://www.python.org/downloads/) (kurarken *"Add python.exe to PATH"* seçili olsun) ve [Git](https://git-scm.com/downloads).
+### macOS (MacBook)
+
+1. **Python 3.12** kur: https://www.python.org/downloads/macos/ (veya `brew install python@3.12`).
+2. **Homebrew** yoksa kur (önerilir): https://brew.sh. XGBoost ve LightGBM için `libomp` gerekiyor; kurulum betiği bunu otomatik yükler.
+3. Terminal'de:
 
 ```bash
 git clone https://github.com/kenissha/Bulan-kSistemler.git
 cd Bulan-kSistemler
+bash kurulum.sh        # bir kez: .venv sanal ortamı + paketler (+ brew install libomp)
+bash demo.sh           # sınıf içi canlı demo (~30 sn)
+bash notebook_ac.sh    # adım adım anlatım (Jupyter)
 ```
 
-| Adım | Windows | macOS / Linux |
-|---|---|---|
-| 1. Kurulum (bir kez; sanal ortam + paketler) | `kurulum.bat` dosyasına çift tıkla | `bash kurulum.sh` |
-| 2. Notebook'u aç | `notebook_ac.bat` dosyasına çift tıkla | `source .venv/bin/activate && jupyter notebook notebooks/cbfcn_sigorta_dolandiricilik.ipynb` |
+> Homebrew/libomp kurulamazsa kod yine çalışır: XGBoost ve LightGBM yerine scikit-learn'ün `HistGradientBoostingClassifier` modeli kullanılır ve ekrana uyarı basılır.
+
+### Windows
+
+```bat
+git clone https://github.com/kenissha/Bulan-kSistemler.git
+cd Bulan-kSistemler
+kurulum.bat            & rem bir kez
+demo_calistir.bat      & rem canlı demo
+notebook_ac.bat        & rem notebook
+```
+
+### Notlar
 
 - Kurulum, paketleri proje içindeki `.venv` klasörüne kurar; bilgisayardaki diğer Python projelerini etkilemez.
-- **VS Code ile:** klasörü aç → notebook'u aç → sağ üstten çekirdek olarak `.venv` veya *Python (CBFCN odev)* seç.
-- Notebook'taki tüm sonuçlar ve grafikler repoda **hazır** gelir (`results/`); hiçbir şeyi yeniden çalıştırmadan okuyabilirsin.
-- Deneyleri baştan üretmek istersen (sanal ortam aktifken): `python src/experiment.py` (~25 dk) → `python src/ablation.py` (~15 dk) → `python src/plots.py`.
-- **Sunum ve rapor** `docs/` klasöründe; PowerPoint/Word yoksa PDF hallerini aç.
+- **VS Code ile:** klasörü aç → notebook'u aç → çekirdek olarak `.venv` veya *Python (CBFCN odev)* seç.
+- Tüm sonuçlar ve grafikler repoda **hazır** gelir (`results/`). Deneyleri baştan üretmek için (sanal ortam aktifken): `python src/experiment.py` (~25 dk) → `python src/ablation.py` (~15 dk) → `python src/plots.py`.
+- **Sunum ve rapor:** `docs/` klasöründe (`.pptx` / `.docx` ve PDF halleri).
+- **Kod soruları için hazırlık:** [KOD_REHBERI.md](KOD_REHBERI.md) (dosya:satır referanslı açıklamalar ve olası sorular).
 - **Makale PDF'i** telif hakkı nedeniyle repoda yok: https://doi.org/10.1016/j.asoc.2024.112430
 
 ---
@@ -54,8 +70,10 @@ Sigorta dolandırıcılığı nadirdir (veri setimizde %5,9) ve çok farklı bi�
 
 ```
 Bulan-kSistemler/
-├── kurulum.bat / kurulum.sh        # tek tıkla kurulum (sanal ortam + paketler)
-├── notebook_ac.bat                 # notebook'u açar (Windows)
+├── KOD_REHBERI.md                  # kod soruları için rehber (dosya:satır + olası sorular)
+├── kurulum.sh / kurulum.bat        # kurulum (macOS-Linux / Windows)
+├── demo.sh / demo_calistir.bat     # canlı demo (~30 sn)
+├── notebook_ac.sh / notebook_ac.bat
 ├── docs/
 │   ├── RifatOzturk_Y255012072_Sunum.pptx / .pdf
 │   └── RifatOzturk_Y255012072_Rapor.docx / .pdf
@@ -72,6 +90,8 @@ Bulan-kSistemler/
 │   ├── experiment.py               # ana deney: 5 bölme × 6 algoritma × 3 yöntem
 │   ├── ablation.py                 # duyarlılık analizi (δ, α, c, ölçekleme)
 │   ├── mamdani_triage.py           # Mamdani triyaj (kendi eklememiz)
+│   ├── models.py                   # 6 temel model (+ macOS yedek modeli)
+│   ├── demo.py                     # sınıf içi canlı demo
 │   └── plots.py                    # tüm grafikler
 ├── notebooks/
 │   └── cbfcn_sigorta_dolandiricilik.ipynb   # adım adım anlatım (çıktılarıyla)

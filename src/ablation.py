@@ -20,7 +20,7 @@ from sklearn.model_selection import train_test_split
 
 from cbfcn import CBFCNClassifier, ThresholdedClassifier
 from data_prep import load_vifd
-from experiment import base_models
+from models import base_models
 from metrics import evaluate
 
 warnings.filterwarnings("ignore")

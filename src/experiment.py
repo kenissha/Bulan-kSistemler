@@ -5,10 +5,10 @@ Kurulum (makale Bölüm 3.3-3.4):
   - 5 farklı rastgele %80 eğitim / %20 test bölmesi (tabakalı), sonuçların ortalaması
   - 3 yöntem: Geleneksel ML, CBFC (FKM, c=4), CBFCN (FKMN, c=8)   [c değerleri makale Tablo 4]
   - Algoritmalar: LR, DT, RF, XGB, LGBM, CB  (makaledeki 10 algoritmanın en çok kullanılan 6'sı)
-  - Hiperparametreler: makale Tablo 5'teki ortalama değerlere yakın SABİT değerler
-    (basitleştirme: makale her bölmede ve her kümede ızgara araması yapıyor, biz yapmıyoruz)
+  - Hiperparametreler: src/models.py (makale Tablo 5'e yakın SABİT değerler;
+    basitleştirme: makale her bölmede ve her kümede ızgara araması yapıyor, biz yapmıyoruz)
 
-Çalıştırma:  python src/experiment.py          (yaklaşık 10-15 dk)
+Çalıştırma:  python src/experiment.py          (yaklaşık 25 dk)
 Çıktılar  :  results/tables/*.csv
 """
 import time
@@ -17,20 +17,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from catboost import CatBoostClassifier
-from lightgbm import LGBMClassifier
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier
-from xgboost import XGBClassifier
 
 from cbfcn import CBFCNClassifier, ThresholdedClassifier
 from data_prep import load_vifd
 from fuzzy_clustering import FuzzyKMeans, FuzzyKMeansNoise, fuzzy_silhouette
 from metrics import average_rank, evaluate
+from models import base_models
 
 warnings.filterwarnings("ignore")
 
@@ -40,21 +33,6 @@ TABLES = ROOT / "results" / "tables"
 SEEDS = [0, 1, 2, 3, 4]          # 5 bölme
 C_CBFC, C_CBFCN = 4, 8           # makale Tablo 4: FKM -> 4, FKMN -> 8 küme
 ALPHA_CUT = 0.1                  # makalede sayı verilmemiş -> bizim seçimimiz
-
-
-def base_models(seed):
-    """Makale Tablo 5'e yakın sabit hiperparametreler."""
-    return {
-        "LR": make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)),
-        # rpart cp≈3e-3 × kök Gini (≈0.11) ≈ 3e-4 -> sklearn ccp_alpha karşılığı
-        "DT": DecisionTreeClassifier(max_depth=15, min_samples_split=4, ccp_alpha=3e-4, random_state=seed),
-        "RF": RandomForestClassifier(n_estimators=20, max_depth=6, max_features="sqrt", random_state=seed),
-        "XGB": XGBClassifier(n_estimators=20, max_depth=6, learning_rate=0.3, gamma=1,
-                             verbosity=0, random_state=seed),
-        "LGBM": LGBMClassifier(n_estimators=20, max_depth=6, learning_rate=0.3, verbose=-1, random_state=seed),
-        "CB": CatBoostClassifier(iterations=20, depth=3, verbose=0, random_seed=seed, thread_count=2,
-                                 allow_writing_files=False),
-    }
 
 
 def make_variants(base, seed):

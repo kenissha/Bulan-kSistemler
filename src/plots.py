@@ -11,11 +11,11 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import confusion_matrix, roc_auc_score, roc_curve
 from sklearn.model_selection import train_test_split
-from xgboost import XGBClassifier
 
 from cbfcn import CBFCNClassifier, ThresholdedClassifier
 from data_prep import load_vifd
 from fuzzy_clustering import FuzzyKMeans, FuzzyKMeansNoise
+from models import base_models
 
 matplotlib.use("Agg")
 ROOT = Path(__file__).resolve().parents[1]
@@ -110,7 +110,7 @@ def fig_silhouette():
 def fit_cbfcn_demo(X, y):
     """Görseller için tek bölmede (seed=0) CBFC ve CBFCN kümelemesi."""
     Xtr, Xte, ytr, yte = train_test_split(X.values, y, test_size=0.2, stratify=y, random_state=0)
-    xgb = XGBClassifier(n_estimators=20, max_depth=6, learning_rate=0.3, gamma=1, verbosity=0, random_state=0)
+    xgb = base_models(0)["XGB"]
     models = {
         "ML": ThresholdedClassifier(xgb).fit(Xtr, ytr),
         "CBFC": CBFCNClassifier(xgb, n_clusters=4, noise=False, random_state=0).fit(Xtr, ytr),
