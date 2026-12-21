@@ -2,7 +2,7 @@
 
 Bu belge, hocanın "kodu açıp soru sorduğu" bölüm için hazırlanmıştır. Her başlıkta önce **ne yaptığı**, sonra **nerede olduğu** (dosya:satır), sonra da **olası sorular ve cevapları** var.
 
-> Sınıfta açılacak dosyalar (bu sırayla): `src/fuzzy_clustering.py` → `src/cbfcn.py` → `src/demo.py` (çalıştır) → gerekirse `src/mamdani_triage.py`, `src/metrics.py`.
+> Sınıfta açılacak dosyalar (bu sırayla): `src/fuzzy_clustering.py` → `src/cbfcn.py` → `src/demo.py` (çalıştır) → `src/mamdani_triage.py` (kural tabanı) → gerekirse `src/kural_tabani.py`, `src/metrics.py`.
 
 ---
 
@@ -22,7 +22,7 @@ CBFCNClassifier.fit(X, y)                (cbfcn.py)
       ▼
 metrics.evaluate()  → AUC, H, Brier, duyarlılık, özgüllük, F1
       ▼
-mamdani_triage.infer(skor, gürültü üyeliği) → rutin / ek belge / uzman
+mamdani_triage.infer(skor, küme riski) → 9 kural → rutin / ek belge / uzman
 ```
 
 Canlı gösterim için: `python src/demo.py` (~30 sn). Hepsini sırayla ekrana basar.
@@ -140,25 +140,90 @@ Kuralın sonucu sabit bir sayı değil, bir ML modelidir. Çıkış, ateşleme d
 
 ---
 
-## 5. `src/mamdani_triage.py` — kendi eklememiz (dersle birebir)
+## 5. Kural tabanları (hocanın özellikle baktığı yer)
+
+Projede **iki kural tabanı** var:
+
+### 5.1 CBFCN'nin kural tabanı (makalenin yöntemi, Sugeno tipi) — `src/kural_tabani.py`
+CBFCN'de kurallar açıkça yazılmaz ama **her küme bir kuraldır**:
+> Kural k: EĞER dosya K_k kümesine μ_k derecesinde aitse O HALDE P_k = f_k(x, μ_k)
+> Çıkış: P = Σ μ_k P_k / Σ μ_k (Eş. 13, `cbfcn.py:153`)
+
+- `cbfcn_kural_tabani` (satır 29): eğitilmiş modelden 9 kuralı tabloya döker. Öncül = küme merkezinin dilsel özeti (satır 47: "Yaş orta yaşlı (≈42) VE Muafiyet yüksek (≈500 $)"); sonuç = o kümenin yerel modeli.
+- Sonuç (seed = 0): 8 kural + gürültü kuralı. **K2 (500 $ muafiyet) %17,5 dolandırıcılık** ile en riskli kural; diğerleri %5,4–6,1. Gürültü kuralının ağırlığı ≈ 41 dosya (neredeyse boş).
+- Demo'da 3. bölüm, slaytlarda "CBFCN'nin kural tabanı", raporda Bölüm 6.7.
+
+### 5.2 Mamdani triyaj kural tabanı (kendi eklememiz) — `src/mamdani_triage.py`
 
 | Ders kavramı | Kod |
 |---|---|
-| Üçgen ÜF (trimf) | `trimf`, satır 21 |
-| Yamuk ÜF (trapmf) | `trapmf`, satır 29 |
-| Dilsel terimler | `SKOR_TERIMLERI` (38), `GURULTU_TERIMLERI` (43), `ONCELIK_TERIMLERI` (48) |
-| Kural tabanı (6 kural) | `KURALLAR`, satır 55 |
-| VE = min (T-normu) | satır 70 |
-| Kırpma (min) | satır 72 |
-| Birleşim = max (S-normu) | satır 73 |
-| Alan merkezi (COA) berraklaştırma | satır 77: `Σ z·μ(z) / Σ μ(z)` |
+| Üçgen ÜF (trimf) | `trimf`, satır 27 |
+| Yamuk ÜF (trapmf) | `trapmf`, satır 35 |
+| Dilsel terimler | `SKOR_TERIMLERI` (44), `RISK_TERIMLERI` (49), `ONCELIK_TERIMLERI` (55) |
+| **Kural tabanı (3 × 3 = 9 kural)** | `KURALLAR`, satır 62 |
+| Bulanıklaştırma | `bulaniklastir`, satır 86 |
+| VE = min (T-normu) | satır 98 |
+| Kırpma (min) | satır 100 |
+| Birleşim = max (S-normu) | satır 101 |
+| Alan merkezi (COA) berraklaştırma | satır 105: `Σ z·μ(z) / Σ μ(z)` |
+| Küme riski girdisi | `kume_oranlari` (75), `kume_riski` (81): risk = Σ μ_k · r_k |
 
-Sonuç (test, 3.020 dosya): rutin 2.162 (%2,2 dolandırıcılık), ek belge 801 (%13,6), **uzman 57 (%36,8)**.
+**Kural tablosu** (satır = skor, sütun = küme riski):
+
+| | risk düşük | risk orta | risk yüksek |
+|---|---|---|---|
+| **skor düşük** | K1: rutin | K2: rutin | K3: ek belge |
+| **skor orta** | K4: ek belge | K5: ek belge | K6: uzman |
+| **skor yüksek** | K7: uzman | K8: uzman | K9: uzman |
+
+Test verisinde ateşlenen dosya sayıları: K1 2.411 · K2 1.971 · K3 105 · K4 1.164 · K5 978 · K6 55 · K7 135 · K8 127 · K9 8 → **9 kuralın hepsi çalışıyor.**
+
+**Adım adım örnek** (demo 5. bölüm): skor 0,128 → "orta" 0,78; risk 0,061 → "orta" 0,98, "yüksek" 0,02. K5 = min(0,78; 0,98) = 0,78, K6 = min(0,78; 0,02) = 0,02. Kırpma + max + COA → 50,6 → **ek belge**.
+
+Sonuç (test, 3.020 dosya): rutin 2.128 (%2,3 dolandırıcılık), ek belge 819 (%12,6), **uzman 73 (%37,0)**.
 
 | Soru | Cevap |
 |---|---|
-| Neden Mamdani, Sugeno değil? | Çıkış "öncelik" dilsel bir kavram (rutin / ek belge / uzman); uzmanın okuyabileceği bulanık kümelerle ifade etmek istedik. CBFCN zaten Sugeno tipi; ikisini birlikte göstermiş olduk. |
-| Parametreler nereden? | Uzman varsayımı; CBFCN'nin optimize eşiği ≈ 0,1 olduğu için "orta" terimi 0,05–0,30 aralığına konuldu. Gerçek tahkim verisiyle doğrulanmadı (sınırlılık). |
+| Kural tabanınız nerede? | İki tane: (1) CBFCN'nin her kümesi bir Sugeno kuralı (`kural_tabani.py`); (2) Mamdani triyajın 3 × 3 = 9 kuralı (`mamdani_triage.py:62`). |
+| Bu kurallar gerçekten ateşleniyor mu? | Evet, demo her kuralın kaç dosyada ateşlendiğini basıyor; en az K9: 8 dosya. |
+| Neden ikinci girdi küme riski? | İlk tasarımda gürültü üyeliğiydi ama gürültü kümesi boş olduğu için o kurallar hiç ateşlenmedi (ölçtük: %0). Küme riski de bulanık kümelemeden geliyor ve gerçekten değişiyor. |
+| Risk terimleri nereden? | Genel orana göre: düşük < %5,9, orta ≈ %5,9, yüksek ≥ 2 × %5,9 = %12. |
+| Neden Mamdani, Sugeno değil? | Çıkış dilsel bir karar (rutin / ek belge / uzman). CBFCN zaten Sugeno tipi; ikisini birlikte göstermiş olduk. |
+| Neden min / max? | Derste gördüğümüz standart Mamdani: VE için min T-normu, birleşim için max S-normu, kırpma yöntemi. |
+| Parametreler nereden? | Uzman varsayımı; skor için CBFCN'nin optimize eşiği ≈ 0,1 dikkate alındı. Gerçek tahkim verisiyle doğrulanmadı (sınırlılık). |
+
+---
+
+## 5b. Makale ↔ kod eşleme tablosu
+
+| Makale | Ne | Kod |
+|---|---|---|
+| Eş. 1 | FKM amaç fonksiyonu J | `fuzzy_clustering.py:95` (`_objective`) |
+| Eş. 3 | Σ μ = 1 kısıtı | `fuzzy_clustering.py:46` (satır toplamına bölme) |
+| Eş. 4–6 | Gürültü kümesi, d = δ | `fuzzy_clustering.py:145–148`, amaç: 161 |
+| Eş. 7 | Merkez güncelleme | `fuzzy_clustering.py:85–86` |
+| Eş. 8 | Üyelik güncelleme | `fuzzy_clustering.py:32–46` |
+| Eş. 9 | z = (x, y) üzerinde uzaklık | `cbfcn.py:109` |
+| Eş. 10–11 | Girdilerin üyeliği (merkezlerin x kısmı) | `cbfcn.py:89–95`, 117 |
+| Eş. 12 | α-kesim alt örneklem | `cbfcn.py:128–132` |
+| Adım 3 | μ, μ², e^μ, ln μ | `cbfcn.py:39–42` |
+| Adım 4 | Küme başına model | `cbfcn.py:133` |
+| Eş. 13 | Ağırlıklı ortalama | `cbfcn.py:153` |
+| Adım 7 | Eşik seçimi | `cbfcn.py:45–57` |
+| Tablo 3 | 15.100 / 892 | `data_prep.py:66` (Age = 0 atılır) |
+| Tablo 4 | SIL.F ile k seçimi | `fuzzy_clustering.py:171`, `experiment.py:91` |
+| Tablo 6 | 33 model karşılaştırması | `experiment.py` (bizde 18 model) |
+| Bölüm 3.3 | H-measure | `metrics.py:13` |
+
+## 5c. Kodda karşılaştırma nasıl yapılıyor?
+
+- `experiment.py:38` `make_variants`: **aynı temel model** üç biçimde sarılır:
+  - `ThresholdedClassifier(base)` → geleneksel ML (bulanık kısım yok, aynı eşik seçimi)
+  - `CBFCNClassifier(base, n_clusters=4, noise=False)` → CBFC
+  - `CBFCNClassifier(base, n_clusters=8, noise=True)` → CBFCN
+- **CBFC ile CBFCN arasındaki tek kod farkı** `noise=True` parametresidir; bu, `FuzzyKMeansNoise`'u seçer (`cbfcn.py:113`) ve uzaklık matrisine δ² sütununu ekler (`fuzzy_clustering.py:147`).
+- Aynı 5 bölme (`SEEDS`), aynı eğitim/test, aynı metrikler (`metrics.evaluate`) → adil karşılaştırma.
+- Makale ile karşılaştırma: `data/makale/tablo6_vifd.csv` (makale değerleri elle aktarıldı) ↔ `results/tables/ozet_esik_*.csv` (bizim değerler). Demo 2. bölümde yan yana basılır.
 
 ---
 
@@ -168,6 +233,7 @@ Sonuç (test, 3.020 dosya): rutin 2.162 (%2,2 dolandırıcılık), ek belge 801 
 |---|---|
 | Makaleyi yeniden üretebildiniz mi? | Veri (15.100/892), küme yapısı (k = 4) ve CBFCN sonuçları evet: RF dışında AUC farkı ±0,01 (CBFCN-XGB 0,838 / 0,840). |
 | O zaman neden CBFCN kazanmadı? | Bizim geleneksel modellerimiz makaledekinden çok daha güçlü (XGB 0,845 / 0,822; RF 0,816 / 0,518). Makaledeki kazancın önemli kısmı zayıf karşılaştırma modellerinden geliyor olabilir. |
+| Hangi küme riskli? | K2: muafiyeti 500 $ olan grup, %17,5 (ham veride 500 $ grubunun %17,9'u dolandırıcılık; 700 $ grubu %5,8, yani normal). |
 | Gürültü kümesi işe yaradı mı? | Bu veride pratikte boş kaldı (dosyaların %3–6'sının üyeliği > 0,01). Ablasyon: c = 4'te CBFC ve CBFCN aynı (0,812). |
 | Bulanık kısım hiç mi işe yaramadı? | LR'de yaradı: 0,805 → 0,817. Doğrusal modele kümeye özel yerel modellerle esneklik kazandırıyor. Ayrıca yorumlanabilirlik (kümelerdeki dolandırıcılık oranları) ve triyaj. |
 | Duyarlılık makalede neden bu kadar düşük? | Makaledeki desen 0,5 eşiğinin tipik görüntüsü. Biz de 0,5'te %0–9 bulduk; Adım 7 ile eşik ≈ 0,1 olunca %55–96. |
@@ -181,11 +247,11 @@ Sonuç (test, 3.020 dosya): rutin 2.162 (%2,2 dolandırıcılık), ek belge 801 
 1. Terminal: `bash demo.sh` (Mac) veya `python src/demo.py`.
 2. Çıktının 1. bölümü: "15100 kayıt, 892 dolandırıcılık" → makale Tablo 3 ile aynı.
 3. 2. bölüm: LR / XGB için Geleneksel – CBFC – CBFCN, yanında makale değerleri.
-4. 3. bölüm: CBFCN'nin içi: 9 kural, δ ≈ 67, K2'de dolandırıcılık %17,5, gürültü kümesi ≈ boş.
+4. 3. bölüm: **CBFCN kural tabanı**: 9 kural ve öncülleri (Yaş × Muafiyet), δ ≈ 67, K2 (500 $ muafiyet) %17,5, gürültü kuralı ≈ boş.
 5. 4. bölüm: Eş. 13 elle = `predict_proba` → `src/cbfcn.py` satır 153'ü aç, göster.
-6. 5. bölüm: Mamdani triyaj tablosu → `src/mamdani_triage.py` satır 65–80'i aç (min / kırpma / max / COA).
+6. 5. bölüm: **Mamdani 3 × 3 kural tablosu**, bir dosya için adım adım çıkarım, kural ateşlemeleri → `src/mamdani_triage.py` satır 62 (kurallar) ve 92–108'i aç (min / kırpma / max / COA).
 
-Hoca belirli bir yeri sorarsa: **üyelik formülü → `fuzzy_clustering.py:32–46`**, **gürültü kümesi → `fuzzy_clustering.py:145–148`**, **CBFCN adımları → `cbfcn.py:102–140`**, **Eş. 13 → `cbfcn.py:153`**.
+Hoca belirli bir yeri sorarsa: **üyelik formülü → `fuzzy_clustering.py:32–46`**, **gürültü kümesi → `fuzzy_clustering.py:145–148`**, **CBFCN adımları → `cbfcn.py:102–140`**, **Eş. 13 → `cbfcn.py:153`**, **kural tabanı → `mamdani_triage.py:62` ve `kural_tabani.py:29`**.
 
 ---
 

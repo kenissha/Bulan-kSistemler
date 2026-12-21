@@ -71,6 +71,7 @@ Sigorta dolandırıcılığı nadirdir (veri setimizde %5,9) ve çok farklı bi�
 ```
 Bulan-kSistemler/
 ├── KOD_REHBERI.md                  # kod soruları için rehber (dosya:satır + olası sorular)
+├── SUNUM_REHBERI.md                # sunum akışı, konuşma notları, hocaya gönderilecekler
 ├── kurulum.sh / kurulum.bat        # kurulum (macOS-Linux / Windows)
 ├── demo.sh / demo_calistir.bat     # canlı demo (~30 sn)
 ├── notebook_ac.sh / notebook_ac.bat
@@ -91,6 +92,7 @@ Bulan-kSistemler/
 │   ├── ablation.py                 # duyarlılık analizi (δ, α, c, ölçekleme)
 │   ├── mamdani_triage.py           # Mamdani triyaj (kendi eklememiz)
 │   ├── models.py                   # 6 temel model (+ macOS yedek modeli)
+│   ├── kural_tabani.py             # CBFCN'nin kural tabanı tablosu
 │   ├── demo.py                     # sınıf içi canlı demo
 │   └── plots.py                    # tüm grafikler
 ├── notebooks/
@@ -180,7 +182,7 @@ Aşama 2 (test) aynı adımları sabit merkezler ve eğitimde seçilen eşikle u
 
 ### Bulgu 2: Dolandırıcılık belirli kümelerde birikiyor (makale Şekil 2 ile uyumlu)
 
-Muafiyeti 700 $ olan dosyaların kümesinde dolandırıcılık oranı ≈ %15–18, genel oran ise %5,9.
+Muafiyeti 500 $ olan dosyaların kümesinde (K2) dolandırıcılık oranı %17,5, genel oran ise %5,9 (ham veride 500 $ grubunun %17,9'u dolandırıcılık; 700 $ grubu %5,8).
 
 ![Küme oranları](results/figures/04_kume_dolandiricilik_oranlari.png)
 
@@ -277,24 +279,51 @@ Makale H-measure için "Beta(α, β), α = β = 2" yazıyor. Simetrik Beta(2,2) 
 
 ---
 
+## 🧾 Kural tabanları
+
+### CBFCN'nin kural tabanı (makalenin yöntemi, Sugeno tipi)
+
+Her küme bir bulanık kuraldır: *EĞER dosya K_k'ya μ_k derecesinde aitse O HALDE P_k = f_k(x, μ_k)*; çıkış Eş. 13 ile ağırlıklı ortalamadır. Eğitilmiş modelden `src/kural_tabani.py` ile çıkarılan kurallar (CBFCN-XGB, seed = 0): [results/tables/cbfcn_kural_tabani.csv](results/tables/cbfcn_kural_tabani.csv)
+
+| Kural | EĞER (öncül: küme merkezi) | Ağırlık (≈dosya) | Dolandırıcılık % |
+|---|---|---|---|
+| K1 | Yaş orta yaşlı (≈48) VE Muafiyet standart (≈400 $) | 1.999 | 5,4 |
+| **K2** | **Yaş orta yaşlı (≈42) VE Muafiyet yüksek (≈500 $)** | **203** | **17,5** |
+| K3 | Yaş orta yaşlı (≈45) VE Muafiyet çok yüksek (≈700 $) | 236 | 5,8 |
+| K4 | Yaş orta yaşlı (≈40) VE Muafiyet standart (≈400 $) | 2.418 | 5,6 |
+| K5 | Yaş orta yaşlı (≈33) VE Muafiyet standart (≈400 $) | 2.773 | 6,0 |
+| K6 | Yaş ileri yaşlı (≈71) VE Muafiyet standart (≈400 $) | 602 | 6,1 |
+| K7 | Yaş ileri yaşlı (≈58) VE Muafiyet standart (≈400 $) | 1.470 | 5,4 |
+| K8 | Yaş genç (≈27) VE Muafiyet standart (≈400 $) | 2.337 | 5,8 |
+| Gürültü | dosya hiçbir tipik gruba benzemiyorsa | 41 | 7,3 |
+
 ## 🏛️ Tahkim / hasar sürecine uyarlama: Mamdani triyaj (kendi eklememiz)
 
 CBFCN bir olasılık üretir; ancak hasar uzmanının ya da hakemin ihtiyacı "bu dosyayla ne yapayım?" sorusunun cevabıdır. Ders notlarındaki Mamdani yapısıyla:
 
-- **Girdiler:** CBFCN skoru (düşük / orta / yüksek; yamuk ve üçgen ÜF) + gürültü kümesi üyeliği (düşük / yüksek)
-- **6 kural**, örneğin: *EĞER skor "orta" VE gürültü "yüksek" İSE "uzman incelemesi"*
-- **Çıkarım:** VE = min, kırpma (min), birleşim (max); **berraklaştırma:** alan merkezi (COA)
-- **Çıkış:** inceleme önceliği 0–100 → rutin / ek belge / uzman incelemesi
+- **Girdi 1:** CBFCN skoru (düşük / orta / yüksek)
+- **Girdi 2:** küme riski = Σ_k μ_k · r_k, yani dosyanın benzediği kümelerin geçmiş dolandırıcılık oranı (düşük / orta / yüksek; genel orana göre)
+- **Kural tabanı: 3 × 3 = 9 kural**; çıkarım VE = min, kırpma (min), birleşim (max); berraklaştırma alan merkezi (COA)
+
+| Skor ↓ / Risk → | düşük | orta | yüksek |
+|---|---|---|---|
+| **düşük** | K1: rutin | K2: rutin | K3: ek belge |
+| **orta** | K4: ek belge | K5: ek belge | K6: uzman |
+| **yüksek** | K7: uzman | K8: uzman | K9: uzman |
+
+Test verisinde **9 kuralın hepsi ateşleniyor** (K1 2.411 · K2 1.971 · K3 105 · K4 1.164 · K5 978 · K6 55 · K7 135 · K8 127 · K9 8 dosya).
+
+> İlk tasarımda ikinci girdi gürültü kümesi üyeliğiydi; gürültü kümesi bu veride boş kaldığı için o girdiye bağlı kurallar hiç ateşlenmedi. Bu yüzden yine bulanık kümelemeden gelen ve gerçekten değişen küme riskine geçildi.
 
 Test setinde (CBFCN-XGB, seed = 0):
 
 | Triyaj kararı | Dosya sayısı | Gerçek dolandırıcılık oranı |
 |---|---|---|
-| rutin | 2.162 | %2,2 |
-| ek belge | 801 | %13,6 |
-| uzman incelemesi | 57 | **%36,8** |
+| rutin | 2.128 | %2,3 |
+| ek belge | 819 | %12,6 |
+| uzman incelemesi | 73 | **%37,0** |
 
-"Uzman incelemesi" grubundaki dosyaların dolandırıcılık oranı genel oranın (%5,9) **6 katı**. Uzmanın zamanı en riskli %2'lik dosyaya yönlendirilirken kararın gerekçesi dilsel kurallarla açıklanabiliyor; bu da tahkimde hakem ve bilirkişi için şeffaflık sağlıyor.
+"Uzman incelemesi" grubundaki dosyaların dolandırıcılık oranı genel oranın (%5,9) **≈ 6 katı**. Kararın gerekçesi dilsel kurallarla açıklanabiliyor; bu da tahkimde hakem ve bilirkişi için şeffaflık sağlıyor.
 
 ![Mamdani ÜF](results/figures/12_mamdani_uyelik_fonksiyonlari.png)
 ![Karar yüzeyi](results/figures/13_mamdani_karar_yuzeyi.png)

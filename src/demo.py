@@ -6,9 +6,9 @@ Sınıf içi canlı demo (yaklaşık 1-2 dakika).
 Tek bir eğitim/test bölmesinde (seed = 0):
   1) Veri setinin makaleyle aynı olduğunu gösterir (15.100 kayıt / 892 dolandırıcılık).
   2) LR ve XGB için Geleneksel / CBFC / CBFCN modellerini eğitir, makale Tablo 6 ile yan yana koyar.
-  3) CBFCN'nin içini açar: kural (küme) sayısı, δ, alt örneklemler, kümelerdeki dolandırıcılık oranı.
+  3) CBFCN'nin KURAL TABANINI gösterir: her küme bir "EĞER ... O HALDE ..." kuralı.
   4) Eşitlik 13'ü elle hesaplayıp predict_proba ile karşılaştırır.
-  5) Mamdani triyajı birkaç test dosyasında çalıştırır.
+  5) Mamdani triyajın 3 × 3 kural tabanını, bir dosya için adım adım çıkarımı ve sonuçları gösterir.
 """
 import time
 import warnings
@@ -21,11 +21,13 @@ from sklearn.model_selection import train_test_split
 import mamdani_triage as mt
 from cbfcn import CBFCNClassifier, ThresholdedClassifier
 from data_prep import load_vifd
+from kural_tabani import cbfcn_kural_tabani
 from metrics import evaluate
 from models import base_models
 
 warnings.filterwarnings("ignore")
-pd.set_option("display.width", 120)
+pd.set_option("display.width", 160)
+pd.set_option("display.max_colwidth", 70)
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -62,17 +64,14 @@ def main():
             print(f"  eğitildi: {name:10s} ({time.time() - t0:4.0f} sn)", flush=True)
     print(pd.DataFrame(rows).set_index("model").round(3).to_string())
 
-    baslik("3) CBFCN-XGB İÇİNDEN BAKIŞ")
+    baslik("3) CBFCN-XGB KURAL TABANI: her küme bir bulanık kural (Sugeno tipi)")
     m = fitted["CBFCN-XGB"]
     U = m.membership(Xtr)
-    print(f"Kural (küme) sayısı : {len(m.models_)}  (8 gerçek küme + 1 gürültü kümesi)")
-    print(f"Gürültü uzaklığı δ  : {m.delta_:.2f}")
-    rate = (U * ytr[:, None]).sum(0) / U.sum(0)
-    info = pd.DataFrame({"üyelik toplamı (≈dosya)": U.sum(0).round(0), "dolandırıcılık oranı %": (100 * rate).round(1),
-                         "alt örneklem": m.subset_sizes_, "kullanılan α": m.used_alpha_},
-                        index=[f"K{k + 1}" for k in range(8)] + ["Gürültü"])
-    print(info.to_string())
-    print(f"Gürültü üyeliği > 0,01 olan dosya oranı: %{100 * (U[:, -1] > 0.01).mean():.1f}")
+    print(f"Kural sayısı: {len(m.models_)} (8 gerçek küme + 1 gürültü kümesi),  δ = {m.delta_:.2f}")
+    print("Kural k: EĞER dosya K_k'ya μ_k derecesinde aitse O HALDE P = f_k(x, μ_k);  çıkış = Σ μ_k P_k / Σ μ_k\n")
+    kt = cbfcn_kural_tabani(m, Xtr, ytr, X.columns)
+    print(kt.drop(columns=["O HALDE (sonuç)"]).to_string(index=False))
+    print(f"\nGürültü üyeliği > 0,01 olan dosya oranı: %{100 * (U[:, -1] > 0.01).mean():.1f}  (gürültü kümesi neredeyse boş)")
 
     baslik("4) EŞİTLİK 13'ÜN ELLE DOĞRULANMASI (ilk 3 test dosyası)")
     P, Ut = m.local_probas(Xte[:3])
@@ -80,11 +79,31 @@ def main():
     print("Elle  Σ P_k·μ_k / Σ μ_k :", elle.round(4))
     print("predict_proba         :", m.predict_proba(Xte[:3])[:, 1].round(4))
 
-    baslik("5) MAMDANİ TRİYAJ (kendi eklememiz)")
+    baslik("5) MAMDANİ TRİYAJ (kendi eklememiz): 3 × 3 = 9 kural, min-max çıkarım, COA")
+    oran = mt.kume_oranlari(U, ytr)                       # her kümenin geçmiş dolandırıcılık oranı r_k
     skor = m.predict_proba(Xte)[:, 1]
-    gur = m.membership(Xte)[:, -1]
-    puan = mt.infer_many(skor, gur)
-    karar = np.array([mt.priority_label(p) for p in puan])
+    risk = mt.kume_riski(m.membership(Xte), oran)          # Σ μ_k r_k
+    tr = {"dusuk": "düşük", "orta": "orta", "yuksek": "yüksek"}
+    print("Kural tabanı (satır = skor, sütun = küme riski):")
+    tablo = pd.DataFrame(index=[f"skor {tr[t]}" for t in tr], columns=[f"risk {tr[t]}" for t in tr])
+    for k, (a_, b_, c_) in enumerate(mt.KURALLAR):
+        tablo.loc[f"skor {tr[a_]}", f"risk {tr[b_]}"] = f"K{k + 1}: {c_}"
+    print(tablo.to_string())
+
+    i = int(np.argmax((skor > 0.12) & (skor < 0.25) & (risk > 0.06)))     # örnek: ara bölgede bir dosya
+    print(f"\nÖrnek dosya #{i}: skor = {skor[i]:.3f}, küme riski = {risk[i]:.3f}, gerçek etiket = {yte[i]}")
+    mu_s, mu_r = mt.bulaniklastir(skor[i], risk[i])
+    print("  1) Bulanıklaştırma  skor:", {tr[k]: round(v, 2) for k, v in mu_s.items()},
+          " risk:", {tr[k]: round(v, 2) for k, v in mu_r.items()})
+    puan, ates, _ = mt.infer(skor[i], risk[i], return_details=True)
+    aktif = [f"K{j + 1}={w:.2f}" for j, w in enumerate(ates) if w > 0]
+    print("  2) Ateşlenen kurallar (VE = min):", ", ".join(aktif))
+    print(f"  3) Kırpma (min) + birleşim (max) + alan merkezi (COA) -> öncelik = {puan:.1f} -> {mt.priority_label(puan)}")
+
+    F = mt.ateslenme_matrisi(skor, risk)
+    print("\nHer kuralın ateşlendiği test dosyası sayısı:",
+          ", ".join(f"K{j + 1}={n}" for j, n in enumerate((F > 0).sum(0))))
+    karar = np.array([mt.priority_label(p) for p in mt.infer_many(skor, risk)])
     ozet = pd.DataFrame({"karar": karar, "gerçek": yte}).groupby("karar")["gerçek"].agg(["count", "mean"])
     ozet.columns = ["dosya sayısı", "gerçek dolandırıcılık oranı"]
     print(ozet.round(3).to_string())

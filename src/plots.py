@@ -333,19 +333,19 @@ def fig_ablation():
 
 # ----------------------------------------------------------------------------- 12-13. Mamdani triyaj
 def fig_triage():
-    from mamdani_triage import (GURULTU_TERIMLERI, ONCELIK_EVRENI, ONCELIK_TERIMLERI, SKOR_TERIMLERI,
-                                infer)
+    from mamdani_triage import ONCELIK_EVRENI, ONCELIK_TERIMLERI, RISK_TERIMLERI, SKOR_TERIMLERI, infer
     term_colors = [C_ML, C_CBFC, C_CBFCN]
     nice = {"dusuk": "düşük", "orta": "orta", "yuksek": "yüksek", "rutin": "rutin",
             "ek_belge": "ek belge", "uzman_incelemesi": "uzman incelemesi"}
     fig, axes = plt.subplots(1, 3, figsize=(12, 2.8))
-    s = np.linspace(0, 1, 501)
-    for ax, terms, x, title in [(axes[0], SKOR_TERIMLERI, s, "Girdi 1: CBFCN skoru"),
-                                (axes[1], GURULTU_TERIMLERI, s, "Girdi 2: gürültü üyeliği")]:
+    for ax, terms, x, title in [(axes[0], SKOR_TERIMLERI, np.linspace(0, 1, 501), "Girdi 1: CBFCN skoru"),
+                                (axes[1], RISK_TERIMLERI, np.linspace(0, 0.2, 501), "Girdi 2: küme riski (Σ μ·r)")]:
         for (name, f), col in zip(terms.items(), term_colors):
             ax.plot(x, f(x), lw=2, color=col, label=nice[name])
         ax.set_title(title, loc="left")
         ax.legend(loc="center right")
+    axes[1].axvline(0.059, color=INK2, ls=":", lw=1)
+    axes[1].text(0.063, 1.02, "genel oran %5,9", fontsize=7, color=INK2)
     for (name, mf), col in zip(ONCELIK_TERIMLERI.items(), term_colors):
         axes[2].plot(ONCELIK_EVRENI, mf, lw=2, color=col, label=nice[name])
     axes[2].set_title("Çıkış: inceleme önceliği (0-100)", loc="left")
@@ -353,17 +353,43 @@ def fig_triage():
     axes[0].set_ylabel("μ")
     save(fig, "12_mamdani_uyelik_fonksiyonlari.png")
 
-    grid_s, grid_g = np.linspace(0, 0.6, 61), np.linspace(0, 1, 51)
-    Z = np.array([[infer(a, b) for a in grid_s] for b in grid_g])
+    grid_s, grid_r = np.linspace(0, 0.6, 61), np.linspace(0.03, 0.20, 52)
+    Z = np.array([[infer(a, b) for a in grid_s] for b in grid_r])
     fig, ax = plt.subplots(figsize=(6, 3.8))
     im = ax.imshow(Z, origin="lower", aspect="auto", cmap="Blues", vmin=0, vmax=100,
-                   extent=[grid_s[0], grid_s[-1], grid_g[0], grid_g[-1]])
+                   extent=[grid_s[0], grid_s[-1], grid_r[0], grid_r[-1]])
     fig.colorbar(im, ax=ax, label="Öncelik puanı (COA)")
     ax.set_xlabel("CBFCN dolandırıcılık skoru")
-    ax.set_ylabel("Gürültü kümesi üyeliği")
-    ax.set_title("Mamdani karar yüzeyi (6 kural, min-max, COA)", loc="left")
+    ax.set_ylabel("Küme riski")
+    ax.set_title("Mamdani karar yüzeyi (9 kural, min-max, COA)", loc="left")
     ax.grid(False)
     save(fig, "13_mamdani_karar_yuzeyi.png")
+
+
+def rule_tables(X, Xtr, ytr, Xte, yte, models):
+    """Kural tabanı tabloları (CBFCN'nin 9 kuralı + Mamdani'nin 9 kuralı) -> results/tables/*.csv"""
+    import mamdani_triage as mt
+    from kural_tabani import cbfcn_kural_tabani
+    m = models["CBFCN"]
+    cbfcn_kural_tabani(m, Xtr, ytr, X.columns).to_csv(TAB / "cbfcn_kural_tabani.csv", index=False)
+
+    oran = mt.kume_oranlari(m.membership(Xtr), ytr)
+    skor = m.predict_proba(Xte)[:, 1]
+    risk = mt.kume_riski(m.membership(Xte), oran)
+    F = mt.ateslenme_matrisi(skor, risk)
+    nice = {"dusuk": "düşük", "orta": "orta", "yuksek": "yüksek", "rutin": "rutin", "ek_belge": "ek belge",
+            "uzman_incelemesi": "uzman incelemesi"}
+    pd.DataFrame([{"Kural": f"K{i + 1}", "Skor": nice[a], "Risk": nice[b], "Sonuç": nice[c],
+                   "Ateşlenen dosya": int((F[:, i] > 0).sum()), "En yüksek ateşleme": round(float(F[:, i].max()), 2)}
+                  for i, (a, b, c) in enumerate(mt.KURALLAR)]).to_csv(TAB / "mamdani_kurallar.csv", index=False)
+    karar = np.array([mt.priority_label(p) for p in mt.infer_many(skor, risk)])
+    rows = []
+    for k in ["rutin", "ek_belge", "uzman_incelemesi"]:
+        sel = karar == k
+        rows.append({"Karar": nice[k], "Dosya": int(sel.sum()), "Pay %": round(100 * sel.mean(), 1),
+                     "Dolandırıcılık %": round(100 * yte[sel].mean(), 1)})
+    pd.DataFrame(rows).to_csv(TAB / "mamdani_sonuc.csv", index=False)
+    print("kaydedildi: cbfcn_kural_tabani.csv, mamdani_kurallar.csv, mamdani_sonuc.csv")
 
 
 if __name__ == "__main__":
@@ -382,3 +408,4 @@ if __name__ == "__main__":
     fig_threshold_effect()
     fig_triage()
     fig_ablation()
+    rule_tables(X, Xtr, ytr, Xte, yte, models)

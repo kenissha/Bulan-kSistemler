@@ -1,0 +1,10 @@
+Kural,EĞER (öncül),Ağırlık (≈dosya),Dolandırıcılık %,Alt örneklem,α,O HALDE (sonuç)
+K1,Yaş orta yaşlı (≈48) VE Muafiyet standart (≈400 $),1999,5.4,3915,0.1,"P = f_K1(x, μ)  [XGBClassifier]"
+K2,Yaş orta yaşlı (≈42) VE Muafiyet yüksek (≈500 $),203,17.5,12080,0.0,"P = f_K2(x, μ)  [XGBClassifier]"
+K3,Yaş orta yaşlı (≈45) VE Muafiyet çok yüksek (≈700 $),236,5.8,12080,0.0,"P = f_K3(x, μ)  [XGBClassifier]"
+K4,Yaş orta yaşlı (≈40) VE Muafiyet standart (≈400 $),2418,5.6,5017,0.1,"P = f_K4(x, μ)  [XGBClassifier]"
+K5,Yaş orta yaşlı (≈33) VE Muafiyet standart (≈400 $),2773,6.0,6471,0.1,"P = f_K5(x, μ)  [XGBClassifier]"
+K6,Yaş ileri yaşlı (≈71) VE Muafiyet standart (≈400 $),602,6.1,12080,0.0,"P = f_K6(x, μ)  [XGBClassifier]"
+K7,Yaş ileri yaşlı (≈58) VE Muafiyet standart (≈400 $),1470,5.4,2579,0.1,"P = f_K7(x, μ)  [XGBClassifier]"
+K8,Yaş genç (≈27) VE Muafiyet standart (≈400 $),2337,5.8,4665,0.1,"P = f_K8(x, μ)  [XGBClassifier]"
+Gürültü,dosya hiçbir tipik gruba benzemiyorsa (her merkeze uzaklık > δ),41,7.3,12080,0.0,"P = f_Gürültü(x, μ)  [XGBClassifier]"

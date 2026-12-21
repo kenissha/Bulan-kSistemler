@@ -1,0 +1,10 @@
+Kural,Skor,Risk,Sonuç,Ateşlenen dosya,En yüksek ateşleme
+K1,düşük,düşük,rutin,2411,1.0
+K2,düşük,orta,rutin,1971,1.0
+K3,düşük,yüksek,ek belge,105,1.0
+K4,orta,düşük,ek belge,1164,1.0
+K5,orta,orta,ek belge,978,0.98
+K6,orta,yüksek,uzman incelemesi,55,0.97
+K7,yüksek,düşük,uzman incelemesi,135,0.95
+K8,yüksek,orta,uzman incelemesi,127,0.83
+K9,yüksek,yüksek,uzman incelemesi,8,1.0
