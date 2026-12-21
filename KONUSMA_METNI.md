@@ -28,6 +28,115 @@ Bunu anlarsan her slaytı rahat anlatırsın:
 
 ---
 
+## 1. Terimler sözlüğü — her kısaltmanın sade anlamı
+
+Hoca "bu ne?" derse bu cümlelerle cevap verebilirsin.
+
+### Yöntemin adları
+| Terim | Açılımı | Sade anlamı |
+|---|---|---|
+| **FKM / FCM** | Fuzzy k-Means / Fuzzy c-Means (Bulanık k-ortalamalar) | Dosyaları gruplara ayırır ama her dosya her gruba **bir derecede** aittir (ör. %70 A, %30 B). k-means'in bulanık hali. |
+| **FKMN** | Fuzzy k-Means with Noise (Gürültü kümeli bulanık k-ortalamalar) | FKM + bir de **"çöp sepeti" grubu**: hiçbir gruba benzemeyen dosyalar buraya gider. Davé'nin 1991'deki fikri. |
+| **CBFC** | Clustering Based Fuzzy Classification (Kümeleme tabanlı bulanık sınıflandırma) | Önce FKM ile grupla, **her grup için ayrı tahmin modeli** kur, sonuçları üyeliklerle ağırlıklı ortala. Yazarların 2023'te kredi riski için önerdiği yöntem. |
+| **CBFCN** | CBFC with a Noise cluster (Gürültü kümeli CBFC) | CBFC'nin aynısı, sadece gruplama FKM yerine **FKMN** ile yapılıyor. **Makalenin önerdiği yöntem bu.** |
+| **Mamdani** | Kişi adı (Mamdani, 1975) | Derste gördüğümüz bulanık çıkarım: "EĞER … VE … İSE …" kuralları, min-max, alan merkezi. Benim triyaj modülüm. |
+| **Sugeno** | Kişi adı (Takagi–Sugeno, 1985) | Kuralın sonucu bulanık küme değil bir **fonksiyon/sayı**; çıkış ağırlıklı ortalama. CBFCN bu tipe benziyor. |
+
+### Bulanık mantık kavramları
+| Terim | Sade anlamı |
+|---|---|
+| **Üyelik derecesi (μ)** | Bir dosyanın bir gruba ne kadar ait olduğu; 0 hiç, 1 tamamen. Bir dosyanın tüm üyelikleri toplamı 1. |
+| **m (bulanıklaştırıcı üs)** | Grupların ne kadar "yumuşak" olacağı. m = 1'e yakınsa klasik (keskin) gruplama, büyüdükçe herkes her gruba eşit ait olur. Makale **m = 2** kullanmış. |
+| **Küme merkezi (v)** | Grubun "tipik dosyası"; gruptaki dosyaların üyelikle ağırlıklı ortalaması. |
+| **δ (delta)** | Gürültü sepetinin her dosyaya olan sabit uzaklığı. Bir dosya bütün merkezlere δ'dan uzaksa çöp sepetine gider. |
+| **α-kesim (alfa-kesim)** | "Bu gruba en az α kadar ait olanları al" eşiği. CBFCN'de her grubun modelini eğitmek için hangi dosyaların kullanılacağını seçer. Derste α-seviye kesim olarak geçti. |
+| **Kural tabanı** | Bulanık sistemin "EĞER … İSE …" kurallarının listesi. |
+| **Bulanıklaştırma** | Sayıyı dilsel terime çevirmek: skor 0,128 → "orta" (0,78 derecede). |
+| **T-normu (min)** | Bulanık "VE": iki derecenin küçüğü alınır. |
+| **S-normu (max)** | Bulanık "VEYA"/birleşim: büyüğü alınır. |
+| **Kırpma** | Kuralın çıkış kümesini, kuralın ateşleme derecesinde "kesmek". |
+| **COA (alan merkezi)** | Berraklaştırma: birleşen çıkış şeklinin ağırlık merkezi tek bir sayı olarak verilir. |
+| **Üçgen / yamuk üyelik fonksiyonu** | Terimlerin şekli (trimf / trapmf), derste gördüğümüz gibi. |
+
+### Ölçütler
+| Terim | Sade anlamı |
+|---|---|
+| **AUC** | Modelin, dolandırıcı bir dosyaya normal bir dosyadan daha yüksek puan verme olasılığı. 0,5 = yazı-tura, 1 = mükemmel. **Eşikten bağımsız.** |
+| **Duyarlılık (sensitivity, recall)** | Gerçek dolandırıcılıkların yüzde kaçını yakaladık. |
+| **Özgüllük (specificity)** | Normal dosyaların yüzde kaçını doğru "normal" dedik. |
+| **Doğruluk (accuracy)** | Toplamda yüzde kaç doğru. Dengesiz veride yanıltıcı (hiçbir şey yapmadan %94). |
+| **H-measure** | AUC'ye benzer, ama yanlış sınıflandırmanın maliyetini de hesaba katan bir ölçü (Hand, 2009). Büyük olan iyi. |
+| **Brier skoru** | Olasılık tahminlerinin ne kadar isabetli olduğu: (tahmin − gerçek)² ortalaması. Küçük olan iyi. |
+| **Eşik** | Modelin verdiği olasılık kaçın üstündeyse "dolandırıcılık" diyeceğiz (0,5 mi, 0,1 mi?). |
+| **SIL.F (bulanık siluet)** | Grupların ne kadar iyi ayrıştığını ölçer; küme sayısını seçmek için kullanılır. Büyük olan iyi. |
+| **AvgR (ortalama sıra)** | Her ölçütte modelleri 1., 2., 3. diye sıralayıp sıraların ortalaması. Küçük olan iyi. |
+
+### Deney ve kod terimleri
+| Terim | Sade anlamı |
+|---|---|
+| **LR, DT, RF** | Lojistik regresyon, karar ağacı, rastgele orman: klasik makine öğrenmesi modelleri. |
+| **XGB, LGBM, CB** | XGBoost, LightGBM, CatBoost: güçlü "boosting" modelleri (çok sayıda küçük ağacı sırayla birleştirir). |
+| **Geleneksel ML** | Bulanık hiçbir şey eklenmemiş, modelin tek başına hali. |
+| **VIFD / HPFD** | Makalenin iki veri seti: araç sigortası (VIFD, benim kullandığım) ve sağlık sigortası (HPFD). |
+| **Bölme (split) %80/%20** | Verinin %80'i ile eğit, hiç görmediği %20'si ile test et. 5 farklı bölme yapıp ortalama aldık. |
+| **seed** | Rastgeleliğin "tohumu"; aynı seed ile çalıştırınca aynı sonuç çıkar (tekrarlanabilirlik). |
+| **Standartlaştırma** | Değişkenleri aynı ölçeğe getirmek (ortalama 0, sapma 1). |
+| **Ablasyon** | Yöntemin parçalarını tek tek değiştirip/çıkarıp hangisinin işe yaradığını ölçmek. |
+| **numpy** | Python'un matris/sayı hesap kütüphanesi. Formülleri bununla yazdım. |
+| **scikit-learn** | Python'un makine öğrenmesi kütüphanesi (LR, DT, RF ve metrikler). |
+| **R / fclust** | Makalenin kullandığı dil ve bulanık kümeleme paketi. |
+
+---
+
+## 2. "Neden böyle yaptın?" — kararlar ve gerekçeleri
+
+Hoca en çok bunu sorar. Her kararın kısa gerekçesi:
+
+### Yöntem ve kod
+| Soru | Cevap |
+|---|---|
+| **Neden bulanık kümelemeyi hazır kütüphaneyle değil, numpy ile sıfırdan yazdın?** | Üç sebep: (1) Python'da Davé'nin gürültü kümeli yöntemini (FKMN) içeren yaygın bir kütüphane yok; scikit-fuzzy'de sadece klasik FCM var. (2) Formülleri makaledeki eşitliklerle **birebir** karşılaştırabilmek ve satır satır gösterebilmek istedim. (3) Gürültü kümesi gibi değişiklikleri kendim kontrol edebildim: sadece bir sütun ekleyerek. |
+| **Makale R kullanmış, sen neden Python?** | Dersin ve benim çalıştığım ortam Python; makine öğrenmesi kütüphaneleri (scikit-learn, XGBoost) Python'da zengin. Makalenin R'daki fclust paketinin varsayılan ayarlarını Python'da aynen uyguladım. |
+| **Neden kümelemeye dolandırıcılık bilgisini (y) de kattın?** | Makale öyle yapıyor (Eşitlik 7–9): girdi ve çıktı birlikte kümeleniyor. Testte y bilinmediği için merkezlerin sadece girdi kısmını kullanıyorum (`cbfcn.py` satır 117). |
+| **Neden her grup için ayrı model?** | Makalenin yöntemi bu (Adım 4). Fikir: farklı tipteki dosyaların farklı kuralları olabilir; her grup kendi uzman modelini öğrenir. |
+
+### Veri
+| Soru | Cevap |
+|---|---|
+| **Neden araç sigortası verisi (VIFD), sağlık (HPFD) değil?** | VIFD'de makalenin bütün ön işlemesi yazılı: 42 değişken listesi var ve 15.100 / 892 sayılarını birebir tutturabildim. HPFD'de 558 bin satırın 81 bine nasıl indirildiği makalede anlatılmıyor; aynısını yapmam mümkün değildi. |
+| **Neden yaşı 0 olan kayıtları attın?** | 16 yaşından küçük sürücü olamaz, hatalı kayıt. Atınca makaledeki 15.100 sayısı tam tuttu. |
+| **Neden değişken seçimini tekrarlamadın?** | Makale zaten 42 değişkeni listelemiş; aynısını kullanmak karşılaştırmayı adil yapar. |
+
+### Ayarlar
+| Soru | Cevap |
+|---|---|
+| **Neden 10 değil 6 algoritma?** | Makalenin en iyi üçü (XGB, LGBM, CB) ve klasik karşılaştırmalar (LR, RF, DT) var. Çıkardıklarım (SVM, kNN, ANN, Naive Bayes) makalede de en kötü sıralarda; SVM bir deneyde 1 saatten uzun sürüyor. |
+| **Neden hiperparametre araması (ızgara araması) yapmadın?** | Makale her bölme ve her grup için ayrı arama yapıyor; bu çok uzun sürer. Onun yerine makalenin Tablo 5'te raporladığı ortalama değerleri kullandım; böylece ayarlar makaleye yakın kaldı. |
+| **Neden m = 2?** | Makale öyle almış (yaygın varsayılan). |
+| **Neden FKM için 4, FKMN için 8 grup?** | Makalenin Tablo 4'teki seçimi. Ben de bulanık siluet ölçüsünü hesapladım, FKM için en iyi 4 çıktı; makaleyle aynı. |
+| **Neden δ = ortalama uzaklık?** | Makale δ'yı yazmıyor. Makale R'da fclust paketini kullanmış; o paketin varsayılanı bu: önce normal FKM çalıştır, dosyaların merkezlere ortalama uzaklığını δ al. |
+| **Neden α = 0,1?** | Makale sayı vermiyor. 8 grup + 1 gürültü = 9 grupta ortalama üyelik ≈ 1/9 ≈ 0,11; yani "gruba en az ortalama kadar ait olanları al" demek. Makaledeki "alt örneklem çok küçükse α = 0 al" kuralını da uyguladım. Ablasyonda 0 ve 0,25'i de denedim. |
+| **Neden verileri ölçeklemedin (standartlaştırmadın)?** | Makale yazmıyor; ikisini de denedim. Makalenin siluet değerlerine **ancak ölçeklemeden** yaklaşabildim; ölçekleyince siluet ≈ 0 çıkıyor. fclust'un varsayılanı da ölçeklememek. |
+| **Neden 5 bölme?** | Makale 5 farklı %80/%20 bölme yapıp ortalama almış; aynısını yaptım. |
+| **Neden eşiği optimize ettin? Neden normal modellere de?** | Makalenin Adım 7'si bu. Adil olsun diye aynı eşik seçimini normal modellere de uyguladım; ayrıca 0,5 eşiğiyle de sonuçları kaydettim. |
+| **H-measure'da neden farklı parametre?** | Makale "Beta(2,2)" yazıyor ama bu ayarla değerler makaledekinin dörtte biri çıkıyor (0,08 ve 0,30). R'daki hmeasure paketinin varsayılan ayarıyla makaleye çok yakın değerler çıktı; makale büyük ihtimalle onu kullanmış. |
+
+---
+
+## 3. Proje boyunca neleri değiştirdik ve neden? (iterasyonlar)
+
+Hoca "ilk denemede ne oldu, neyi değiştirdin?" derse anlatabileceğin hikâye. Bu, düşünerek çalıştığını gösterir:
+
+1. **Makaleyi tam okumadan önce basit bir versiyon düşündüm:** üyelikleri sadece ek değişken olarak eklemek. Makaleyi okuyunca yöntemin daha kapsamlı olduğunu gördüm (her grup için ayrı model, α-kesim, ağırlıklı ortalama) ve **makaledeki 7 adıma birebir uyan sürümü** yazdım.
+2. **İlk denemede verileri standartlaştırdım; üyelikler neredeyse eşit çıktı** (her dosya her gruba ~aynı derecede ait), yani anlamlı grup yoktu. Makalenin siluet tablosuyla karşılaştırınca **makalenin ölçekleme yapmadığını** buldum ve öyle devam ettim.
+3. **H-measure değerlerim makaleden çok düşük çıktı.** Ölçünün tanımını R paketinin koduyla karşılaştırıp makalenin farklı bir parametre kullandığını buldum.
+4. **Sonuçlarım makaledeki "CBFCN daha iyi" iddiasını tutturmadı.** "Bende mi hata var?" diye kontrol ettim: CBFCN sonuçlarım makaleyle aynıydı, fark normal modellerdeydi. Nedenini anlamak için **ablasyon deneyi** yaptım.
+5. **Ablasyonda gürültü kümesinin neredeyse boş kaldığını gördüm.** Bunu kümeleri tek tek inceleyerek doğruladım (gürültü kuralının ağırlığı ≈ 41 dosya).
+6. **Mamdani triyajın ilk tasarımında ikinci girdi gürültü üyeliğiydi.** Kural ateşlenmelerini ölçünce bu girdiye bağlı 3 kuralın **hiç çalışmadığını** gördüm (%0), çünkü gürültü kümesi boş. Bu yüzden ikinci girdiyi **küme riski** yaptım ve kural tabanını 3×3 = 9 kurala genişlettim; şimdi 9 kuralın hepsi çalışıyor.
+7. **Kural tabanını görünür yaptım:** CBFCN'nin her grubunu "EĞER … İSE …" kuralı olarak tabloya döken bir modül ekledim; bulanık sistemlerde kural tabanı temel olduğu için.
+
+---
+
 ## BÖLÜM A — GİRİŞ (slayt 1–5, ~3 dk)
 
 ### Slayt 1 — Kapak ⏱️ 20 sn
@@ -68,11 +177,12 @@ Bunu anlarsan her slaytı rahat anlatırsın:
 
 ### Slayt 6 — Makale ⏱️ 30 sn
 🎯 Üstteki başlığı, sonra tablodaki "Katkı" ve "İddia" satırlarını göster.
-🗣️ "Makale Koç, Başer ve Selçuk-Kestel'in, 2024. ODTÜ ve Ankara Üniversitesi'nden. Aynı yazarlar daha önce kredi riski için CBFC diye bir yöntem önermişler. Bu makalede o yöntemin kümeleme adımına gürültü kümesi ekliyorlar, adı da CBFCN oluyor. İki veri seti, on algoritma, altı ölçüt kullanmışlar. ⭐ **İddiaları: CBFCN altı ölçütün beşinde en iyi.**"
+🗣️ "Makale Koç, Başer ve Selçuk-Kestel'in, 2024. ODTÜ ve Ankara Üniversitesi'nden. Aynı yazarlar daha önce kredi riski için **CBFC**, yani *kümeleme tabanlı bulanık sınıflandırma* diye bir yöntem önermişler. Bu makalede o yöntemin kümeleme adımına gürültü kümesi ekliyorlar; adı da **CBFCN**, yani *gürültü kümeli CBFC* oluyor. İki veri seti, on algoritma, altı ölçüt kullanmışlar. ⭐ **İddiaları: CBFCN altı ölçütün beşinde en iyi.**"
+> Kısaltmayı sorarsa: "CBFCN = Clustering Based Fuzzy Classification with a Noise cluster."
 
 ### Slayt 7 — FKM (bulanık k-ortalamalar) ⏱️ 50 sn
 🎯 Soldaki formülleri göster ama formülleri tek tek okuma.
-🗣️ "Yöntemin temeli bulanık k-ortalamalar. Basitçe şöyle çalışıyor:"
+🗣️ "Yöntemin temeli **bulanık k-ortalamalar**, kısaca FKM. Bildiğimiz k-ortalamalar gruplamasının bulanık hali: klasik k-means'te her dosya tek bir gruba girer, burada her gruba bir derecede ait olur. Basitçe şöyle çalışıyor:"
 🎯 Sağdaki maddeleri göster.
 🗣️ "Önce birkaç grup merkezi seçiliyor. Her dosyanın her merkeze uzaklığı hesaplanıyor. **Yakın olduğu merkeze yüksek, uzak olduğuna düşük üyelik** veriliyor; bir dosyanın üyeliklerinin toplamı 1. Sonra merkezler, dosyaların üyelikleriyle ağırlıklı ortalama alınarak güncelleniyor. Bu iki adım, değişim bitene kadar tekrarlanıyor."
 🗣️ "m sayısı bulanıklık derecesi; makalede 2 alınmış."
@@ -128,13 +238,15 @@ Bunu anlarsan her slaytı rahat anlatırsın:
 
 ### Slayt 13 — Yazılım mimarisi ⏱️ 40 sn
 🎯 Üstteki dört kutuyu soldan sağa göster (oklarla).
-🗣️ "Kodu Python'da yazdım. Ana akış şöyle: veri hazırlama, bulanık kümeleme, CBFCN algoritması ve ölçütler. ⭐ **Bulanık kümeleme için hazır kütüphane kullanmadım; formülleri doğrudan numpy ile yazdım.**"
+🗣️ "Kodu Python'da yazdım. Ana akış şöyle: veri hazırlama, bulanık kümeleme, CBFCN algoritması ve ölçütler. ⭐ **Bulanık kümeleme için hazır kütüphane kullanmadım; formülleri doğrudan numpy ile yazdım.** Bunun iki sebebi var: Python'da gürültü kümeli bulanık kümelemeyi yapan yaygın bir kütüphane yok, ve makaledeki her eşitliği kodda satır satır gösterebilmek istedim."
+> "Makale R kullanmış, sen neden Python?" derse: "Ders ve benim çalışma ortamım Python. Makalenin R paketinin varsayılan ayarlarını Python'da aynen uyguladım."
 🎯 Alttaki kutular.
 🗣️ "Bunun dışında ana deney, ablasyon deneyi, Mamdani kural sistemi ve sınıfta çalıştıracağım bir demo dosyası var."
 
 ### Slayt 14 — Makaleye sadakat ⏱️ 40 sn
 🎯 Yeşil yazılar ("Birebir"), sonra turuncu yazılar ("Basitleştirilmiş").
-🗣️ "Neyi makaleyle birebir yaptığımı, neyi basitleştirdiğimi açıkça belirttim. Veri, değişkenler, küme sayıları ve değerlendirme birebir aynı. Makalede yazmayan iki ayar vardı: gürültü uzaklığı δ ve α-kesim değeri. Bunlar için makul seçimler yaptım. On algoritma yerine en önemli altısını kullandım."
+🗣️ "Neyi makaleyle birebir yaptığımı, neyi basitleştirdiğimi açıkça belirttim. Veri, değişkenler, küme sayıları ve değerlendirme birebir aynı. Makalede yazmayan iki ayar vardı: gürültü uzaklığı δ ve α-kesim değeri. δ için makalenin kullandığı R paketinin varsayılanını aldım; α için de 0,1 seçtim, bu da 9 grupta ortalama üyeliğe denk geliyor. On algoritma yerine en önemli altısını kullandım: makalenin en iyi üçü ve klasik karşılaştırma modelleri. Çıkardıklarım makalede de en kötü sıralardaydı."
+> Neden ızgara araması yok derse: "Makale her bölme ve her grup için ayrı arama yapıyor, çok uzun sürüyor. Onun yerine makalenin Tablo 5'te verdiği ortalama ayarları kullandım."
 
 ### Slayt 15 — Veri ⏱️ 30 sn
 🎯 Soldaki sayıları yukarıdan aşağı göster.

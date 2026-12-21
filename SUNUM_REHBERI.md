@@ -46,7 +46,7 @@ Sunum günü açık olacak pencereler:
 
 ## 3. Sunum akışı (~15 dk) ve konuşma notları
 
-Her slaytın konuşma notu PowerPoint'te "Notlar" bölümünde de var.
+Her slaytta ne söyleneceği ayrıntılı olarak [KONUSMA_METNI.md](KONUSMA_METNI.md) dosyasında (yazdırılabilir hali: `docs/Konusma_Metni.pdf`). Sunum dosyasında bilerek konuşma notu yoktur.
 
 | # | Slayt | Süre | Ne söylenecek (özet) |
 |---|---|---|---|
