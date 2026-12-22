@@ -137,6 +137,51 @@ Hoca "ilk denemede ne oldu, neyi değiştirdin?" derse anlatabileceğin hikâye.
 
 ---
 
+## 4. Bulanık mantık soruları — "Bulanık mantığı nerede, nasıl kullandın?"
+
+### Tek cümlelik cevap (ezberle)
+> "Bulanık mantığı iki yerde kullanıyorum: **modelin içinde** (bulanık kümeleme ve her kümenin bir Sugeno kuralı olması) ve **modelin çıkışında** (derste gördüğümüz Mamdani kural sistemi)."
+
+### Dersteki her kavram projede nerede?
+| Ders kavramı | Projede nerede | Kodda |
+|---|---|---|
+| **Bulanık küme, üyelik derecesi μ ∈ [0,1]** | Her hasar dosyasının her gruba bir üyelik derecesi var | `fuzzy_clustering.py` satır 32 |
+| **Klasik kümenin genellemesi** | FKM, klasik k-means'in bulanık hali (m → 1 iken k-means olur) | `fuzzy_clustering.py` satır 81 |
+| **Gürültü kümesi** | Hiçbir gruba uymayan dosyalar için ayrı küme | `fuzzy_clustering.py` satır 147 |
+| **α-seviye kesim** (A_α = {x : μ(x) ≥ α}) | CBFCN'de her grubun modeli için dosya seçimi | `cbfcn.py` satır 128 |
+| **Bulanık kural (EĞER … O HALDE)** | CBFCN'de her küme bir kural; Mamdani'de 9 kural | `kural_tabani.py`, `mamdani_triage.py` satır 62 |
+| **Sugeno tipi çıkarım, ağırlıklı ortalama berraklaştırma** | CBFCN çıkışı: Σ μ·P / Σ μ (Eşitlik 13) | `cbfcn.py` satır 153 |
+| **Üyelik fonksiyonu: üçgen (trimf), yamuk (trapmf)** | Mamdani girdileri ve çıkışı | `mamdani_triage.py` satır 27, 35, 44 |
+| **Bulanıklaştırma** | Skor 0,128 → "orta" 0,78 | `mamdani_triage.py` satır 86 |
+| **T-normu (min) = bulanık VE** | Kuralın ateşleme derecesi | `mamdani_triage.py` satır 98 |
+| **Kırpma (Min-Max yöntemi)** | Çıkış kümesini ateşleme derecesinde kesmek | `mamdani_triage.py` satır 100 |
+| **S-normu (max) = bulanık VEYA, birleşim** | Kuralların çıktılarını birleştirmek | `mamdani_triage.py` satır 101 |
+| **Berraklaştırma: alan merkezi (COA)** | Tek bir öncelik puanı (0–100) | `mamdani_triage.py` satır 105 |
+| **Dilsel değişken / dilsel terim** | "skor: düşük / orta / yüksek", "öncelik: rutin / ek belge / uzman" | `mamdani_triage.py` satır 44–60 |
+
+### Olası bulanık mantık soruları ve cevapları
+| Soru | Cevap |
+|---|---|
+| **Bulanık küme ile klasik küme farkı?** | Klasik kümede eleman ya içeride (1) ya dışarıda (0). Bulanık kümede 0 ile 1 arasında bir derecesi var. Bir dosya %70 bir gruba, %30 diğerine ait olabilir. |
+| **Üyelik 0,7 demek %70 olasılık mı?** | Hayır. Derste şişe örneği vardı: "%50 ihtimalle saf su" olasılıktır, "%50 oranında saf su" bulanık üyeliktir. Üyelik bir benzerlik derecesidir, olasılık değil. |
+| **Neden klasik k-means değil de bulanık kümeleme?** | Hasar dosyaları net gruplara ayrılmıyor; bir dosya birkaç tipe kısmen benzeyebiliyor. Bulanık kümeleme bu ara durumu üyelik derecesiyle ifade ediyor. Ayrıca CBFCN'de bu üyelikler modellerin ağırlığı oluyor. |
+| **m ne demek?** | Bulanıklık derecesi. m → 1 iken klasik k-means (keskin), m büyüdükçe herkes her gruba eşit ait olur. Makale m = 2. |
+| **Gürültü kümesi bulanık mantıkla nasıl ilişkili?** | Klasik bulanık kümelemede üyelik toplamı 1'e zorlanır; bu yüzden aykırı dosya da bir gruba girer. Gürültü kümesi bu kısıtı gevşetiyor: gerçek grupların toplamı 1'den küçük olabiliyor, kalan pay gürültüye gidiyor. |
+| **Kural tabanını nasıl oluşturdun?** | Derste de anlatıldığı gibi uzman bilgisiyle. İki girdinin üçer terimi var; 3 × 3 = 9 kombinasyonun hepsi için bir kural yazdım (tam kural tablosu). Mantık şu: skor ya da risk arttıkça öncelik artıyor. |
+| **Neden 9 kural?** | 2 girdi × 3 terim = 9 kombinasyon; tablonun her hücresi bir kural. Derste 7 × 7 = 49 kurallı örnek de vardı, aynı mantık. |
+| **Kuralın ateşleme derecesi nasıl hesaplanıyor?** | "VE" bağlacı için minimum: K5 = min(skor-orta 0,78; risk-orta 0,98) = 0,78. |
+| **Mamdani ile Sugeno farkı?** | Mamdani'de kuralın sonucu bir bulanık küme (ör. "uzman incelemesi"), sonra COA ile berraklaştırılır. Sugeno'da sonuç bir sayı/fonksiyon, çıkış ağırlıklı ortalama. Projede ikisi de var: CBFCN Sugeno tipi, triyaj Mamdani. |
+| **Neden min ve max?** | En yaygın T-normu ve S-normu, derste de bunlar. Cebirsel çarpım gibi başka T-normları da kullanılabilirdi. |
+| **Kırpma mı, ölçeklendirme mi?** | Kırpma (Min-Max) kullandım. Ölçeklendirme (Max-Dot) da olabilirdi; derste ikisi de gösterildi. |
+| **Neden COA, MOM / SOM / LOM değil?** | COA tüm çıkış şeklini hesaba katıyor, en yaygın yöntem. Dersteki çamaşır makinesi örneğinde de MOM 800, COA ≈ 750 çıkmıştı; yöntem değişince sonuç değişir. |
+| **Üyelik fonksiyonlarını neden üçgen ve yamuk seçtin?** | En yaygın ve en kolay yorumlanan fonksiyonlar. Uç terimler ("düşük", "yüksek") için yamuk, ortadaki terim için üçgen. |
+| **Üyelik fonksiyonu sınırlarını nasıl belirledin?** | Skor için CBFCN'nin seçtiği eşik ≈ 0,1 olduğundan "orta" terimini 0,05–0,30 arasına koydum. Risk için genel dolandırıcılık oranını (%5,9) referans aldım: altı "düşük", iki katı ve üstü "yüksek". |
+| **Bulanıklaştırma ve berraklaştırma nerede?** | Mamdani'de açıkça var: `bulaniklastir` (satır 86) ve COA (satır 105). CBFCN'de üyelik hesabı bir bulanıklaştırma, ağırlıklı ortalama bir berraklaştırma. |
+| **Bulanık mantık sonucu iyileştirdi mi?** | Dürüst cevap: güçlü modellerde AUC'yi artırmadı, lojistik regresyonda artırdı (0,805 → 0,817). Asıl katkı **yorumlanabilirlik**: hangi grubun riskli olduğunu kural olarak görebiliyoruz ve bunu açıklanabilir bir triyaj kararına çevirebiliyoruz. |
+| **Bulanık mantık olmadan aynı şeyi yapamaz mıydın?** | Tahmin kısmını yapabilirdim (normal XGBoost da iyi). Ama "bu dosya %70 bu gruba benziyor" ve "skor orta VE risk yüksek → uzman" gibi insanın okuyabileceği gerekçeler bulanık yapıdan geliyor. Tahkimde hakem ve bilirkişiye kararın gerekçesini açıklamak gerektiği için bu önemli. |
+
+---
+
 ## BÖLÜM A — GİRİŞ (slayt 1–5, ~3 dk)
 
 ### Slayt 1 — Kapak ⏱️ 20 sn
@@ -367,6 +412,8 @@ python src/demo.py
 ---
 
 ## BÖLÜM G — KODU GÖSTERME (~3 dk, ya da hoca sorduğunda)
+
+**Sunumdan önce** VS Code'da `Bulan-kSistemler` klasörünü aç ve soldaki `src` klasöründen şu 3 dosyaya tıklayıp sekme olarak açık bırak: `fuzzy_clustering.py`, `cbfcn.py`, `mamdani_triage.py`. Başka bir dosya sorulursa yine `src` klasöründe, tek tıkla açılır.
 
 VS Code'a geç (⌘ + Tab). Açılan sekmelerden dosyaya tıkla. **Satıra gitmek için ⌃ + G**, satır numarasını yaz, Enter.
 
