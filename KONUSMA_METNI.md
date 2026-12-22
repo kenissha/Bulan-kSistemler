@@ -301,6 +301,52 @@ Bağlantılı sorular:
 
 ---
 
+### 5.4 "Tüm kurallar nerede, hangi satırda kullanılıyor?"
+
+Bunu tek komutla bulabiliyoruz. `kural_goster.py`'nin üç kullanımı var:
+
+| Komut | Ne yapar | Süre |
+|---|---|---|
+| `python src/kural_goster.py nerede` | Kuralların kodda geçtiği **bütün satırları** listeler: tanım, döngü, min, kırpma, max, COA ve kuralları kullanan diğer dosyalar. Model eğitmez. | anında |
+| `python src/kural_goster.py hepsi` | 9 Mamdani + 9 CBFCN kuralını tablo halinde verir: her kural kaç dosyada tetiklendi, o dosyalarda gerçek dolandırıcılık oranı ne. Sonunda `nerede` çıktısını da ekler. | 30–60 sn |
+| `python src/kural_goster.py 8` | Tek bir kural (1–9), adım adım hesabıyla (bkz. 5.2). | 30–60 sn |
+
+Satır numaraları elle yazılmadı; komut **kaynak dosyalarda arayarak** buluyor. Kod değişse bile doğru satırı gösterir.
+
+**`nerede` çıktısının özeti (hocaya söyleyeceğin yerler):**
+
+| Ne | Mamdani (`mamdani_triage.py`) | CBFCN (`cbfcn.py`) |
+|---|---|---|
+| Kuralların tanımı | **62–71** (`KURALLAR`, her satır bir kural, K1…K9) | **113–117** kümeleme: merkezler = kuralların öncülleri |
+| Kural sayısı | 3 × 3 = 9 | **122** `n_rules` = 8 küme + 1 gürültü |
+| Üyelik / bulanıklaştırma | **44–58** terimler, **94** `bulaniklastir` | **89–95** `membership` (gürültü kuralı: **94**, δ sütunu) |
+| Kuralların tek tek işlendiği yer | **97** döngü | **126** döngü (her kural için model, **133**) |
+| Ateşleme | **98** `w = min(...)` (VE = min) | üyelik μ'nün kendisi |
+| Kuralın çıktısı | **100** kırpma (min) | **147** P_k |
+| Kuralların birleşimi | **101** max, **105** COA | **153** Eş. 13 (μ ile ağırlıklı ortalama) |
+| Okunur kural tablosu | — | `kural_tabani.py` **29** |
+| Başka nerede kullanılıyor | `demo.py` 89, 98, 103, 106; `plots.py` 379, 384, 385 | `demo.py` 72, 77; `plots.py` 374 |
+
+**`hepsi` çıktısından önemli sonuç: Mamdani kuralları mantıklı çalışıyor.**
+
+| Kural | EĞER skor | VE risk | İSE | Tetiklendiği dosya | Bu dosyalarda gerçek dolandırıcılık |
+|---|---|---|---|---|---|
+| K1 | düşük | düşük | rutin | 2.411 | %3,4 |
+| K2 | düşük | orta | rutin | 1.971 | %3,4 |
+| K3 | düşük | yüksek | ek belge | 105 | %2,9 |
+| K4 | orta | düşük | ek belge | 1.164 | %12,1 |
+| K5 | orta | orta | ek belge | 978 | %12,6 |
+| K6 | orta | yüksek | uzman incelemesi | 55 | %14,5 |
+| K7 | yüksek | düşük | uzman incelemesi | 135 | %24,4 |
+| K8 | yüksek | orta | uzman incelemesi | 127 | %26,0 |
+| K9 | yüksek | yüksek | uzman incelemesi | 8 | **%62,5** |
+
+🗣️ "Rutin kurallarının tetiklendiği dosyalarda dolandırıcılık %3, uzman incelemesi kurallarında %24–62. Kurallar riski doğru sıralıyor. 9 kuralın hepsi test verisinde en az bir kez tetikleniyor."
+
+> Komut olmadan da bulunur: VS Code'da **⌘ + ⇧ + F** (Windows'ta Ctrl + Shift + F) ile `KURALLAR` ara. Terminalde: `grep -n "KURALLAR" src/*.py`
+
+---
+
 ## BÖLÜM A — GİRİŞ (slayt 1–5, ~3 dk)
 
 ### Slayt 1 — Kapak ⏱️ 20 sn
@@ -719,6 +765,6 @@ Sonra sunuma dön, **29. slayt (Teşekkürler)**: "Teşekkür ederim hocam, soru
 1. Sunumu baştan sona **sesli** bir kere anlat. Süre tut (~15 dk hedef).
 2. Terminalde `python src/demo.py` çalıştır, 5 bölümü sırayla göster.
 3. VS Code'da ⌃ + G ile 32, 147, 153, 62 satırlarına git.
-4. `python src/kural_goster.py 8` çalıştır, çıktıyı bölüm 5.2'deki tabloyla karşılaştır.
+4. `python src/kural_goster.py nerede` ve `python src/kural_goster.py 8` çalıştır, çıktıları bölüm 5.2 ve 5.4'teki tablolarla karşılaştır.
 
 Bunu bir kere yaparsan yarın teklemezsin. 💪

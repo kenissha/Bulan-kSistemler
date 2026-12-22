@@ -253,7 +253,7 @@ Sonuç (test, 3.020 dosya): rutin 2.128 (%2,3 dolandırıcılık), ek belge 819 
 
 Hoca belirli bir yeri sorarsa: **üyelik formülü → `fuzzy_clustering.py:32–46`**, **gürültü kümesi → `fuzzy_clustering.py:145–148`**, **CBFCN adımları → `cbfcn.py:102–140`**, **Eş. 13 → `cbfcn.py:153`**, **kural tabanı → `mamdani_triage.py:62` ve `kural_tabani.py:29`**.
 
-Belirli bir kural sorulursa ("8. kural nerede tetikleniyor?"): `python src/kural_goster.py 8`. Kuralın tanım satırını, ateşleme satırını (`mamdani_triage.py:98`, VE = min), kaç dosyada tetiklendiğini ve bir dosyada adım adım hesabı gösterir; CBFCN tarafında da aynı numaralı kuralı gösterir. Üyelik fonksiyonları ve "neden min?" sorularının cevabı: `KONUSMA_METNI.md` bölüm 5.
+Kuralların kodda geçtiği tüm satırlar: `python src/kural_goster.py nerede` (anında). Tüm kurallar tetiklenme sayılarıyla: `python src/kural_goster.py hepsi`. Belirli bir kural sorulursa ("8. kural nerede tetikleniyor?"): `python src/kural_goster.py 8`. Kuralın tanım satırını, ateşleme satırını (`mamdani_triage.py:98`, VE = min), kaç dosyada tetiklendiğini ve bir dosyada adım adım hesabı gösterir; CBFCN tarafında da aynı numaralı kuralı gösterir. Üyelik fonksiyonları ve "neden min?" sorularının cevabı: `KONUSMA_METNI.md` bölüm 5.
 
 ---
 

@@ -94,7 +94,7 @@ Bulan-kSistemler/
 │   ├── models.py                   # 6 temel model (+ macOS yedek modeli)
 │   ├── kural_tabani.py             # CBFCN'nin kural tabanı tablosu
 │   ├── demo.py                     # sınıf içi canlı demo
-│   ├── kural_goster.py             # tek bir kuralı gösterir: python src/kural_goster.py 8
+│   ├── kural_goster.py             # kurallar ve kodda geçtiği satırlar: nerede | hepsi | 1-9
 │   └── plots.py                    # tüm grafikler
 ├── notebooks/
 │   └── cbfcn_sigorta_dolandiricilik.ipynb   # adım adım anlatım (çıktılarıyla)
