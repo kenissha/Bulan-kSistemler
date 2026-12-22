@@ -3,6 +3,7 @@
 **Nasıl kullanılır:** Bu metni ezberleme. Her slaytta **ana fikri** anla, sonra kendi cümlelerinle söyle. Örnek cümleler sadece yol göstermek için.
 
 İşaretler:
+
 - 🎯 **Göster:** ekranda neyi işaret edeceksin (fare ile üzerine gel)
 - 🗣️ **Söyle:** ne anlatacaksın (örnek cümleler)
 - ⭐ **Vurgula:** hocanın aklında kalması gereken cümle
@@ -200,6 +201,7 @@ Projede **iki tür üyelik fonksiyonu** var. Önce bunu söyle:
 **Nasıl çalışıyor:** Üçgen, iki doğrunun **küçüğüdür**: soldan yükselen doğru `(x − a)/(b − a)` ve sağa doğru inen doğru `(c − x)/(c − b)`. Satır **32**: `return np.clip(np.minimum(left, right), 0, 1)` → iki doğrunun minimumu üçgeni çizer, `clip` de sonucu 0–1 arasında tutar (dışarıda 0, tepede 1). Yamuk aynı mantık, ortada 1'de düz bir tavan var (satır **40**).
 
 **Sayıyla örnek (hocaya göster):** skor = 0,128 için "orta" = `trimf(0.128, 0.05, 0.15, 0.30)`
+
 - Sol doğru: (0,128 − 0,05)/(0,15 − 0,05) = **0,78**
 - Sağ doğru: (0,30 − 0,128)/(0,30 − 0,15) = 1,15
 - min(0,78; 1,15) = **0,78** → dosya "orta" terimine 0,78 derecede ait.
@@ -230,6 +232,7 @@ infer()  (satır 92)
 #### (B) Bulanık kümelemedeki üyelik — `src/fuzzy_clustering.py`
 
 **Nerede tanımlı:** satır **32** `memberships_from_distances(D2, m)`. Burada sabit bir şekil yok; üyelik **uzaklıktan** hesaplanıyor:
+
 - Satır 45: her merkez için ağırlık = uzaklık^(−1/(m−1)); m = 2 iken bu **1/uzaklık²**. Yakın merkez → büyük ağırlık.
 - Satır 46: ağırlıklar satır toplamına bölünüyor → bir dosyanın üyelikleri toplamı 1.
 
@@ -293,6 +296,7 @@ Kodda `min` **üç ayrı yerde** geçiyor ve üçünün sebebi farklı. Hoca han
 | **Kırpma** (satır 100) | `np.minimum(w, ONCELIK_TERIMLERI[...])` | **Mamdani'nin min (kırpma) yöntemi.** Kuralın sonuç kümesi, kuralın ateşleme derecesi kadar yükseklikte kesilir. Derste "Kırpma (Min–Max)" yöntemi. |
 
 Bağlantılı sorular:
+
 - **"VEYA olsaydı ne kullanırdın?"** → max (S-normu). Kuralları birleştirirken zaten max kullanıyorum (satır 101).
 - **"Min yerine başka bir şey olur muydu?"** → Evet, başka T-normları da var: cebirsel çarpım (a·b), sınırlı çarpım (max(0, a + b − 1)). Derste T_min en yaygını olarak geçti; ben onu seçtim. Çarpım kullansaydım K8 = 0,94 × 0,83 = 0,78 olurdu; sonuç biraz değişirdi ama yöntem aynı.
 - **"Kırpma yerine ne kullanılabilirdi?"** → Ölçeklendirme (Max–Dot): çıkış kümesini kesmek yerine w ile çarpmak. Derste ikisi de var.
@@ -410,6 +414,7 @@ Satır numaraları elle yazılmadı; komut **kaynak dosyalarda arayarak** buluyo
 ### Slayt 9 — CBFCN'nin 7 adımı ⏱️ 1 dk
 🎯 Kutuları 1'den 7'ye sırayla göster.
 🗣️ "Makalenin yöntemi 7 adım:
+
 1. Dosyaları, dolandırıcılık bilgisiyle birlikte gürültü kümeli yöntemle grupluyoruz.
 2. Her dosyanın her gruba üyeliğini hesaplıyoruz.
 3. Her grup için o gruba yeterince ait dosyaları seçiyoruz (α-kesim).
@@ -502,6 +507,7 @@ Satır numaraları elle yazılmadı; komut **kaynak dosyalarda arayarak** buluyo
 🗣️ "Bu sonucu görünce nedenini anlamak için bir ablasyon deneyi yaptım. Yani yöntemin parçalarını tek tek değiştirip etkisini ölçtüm."
 🎯 Alttaki üç kutuyu soldan sağa göster.
 🗣️ "Üç şey buldum:
+
 1. Gürültü kümesini eklemek tek başına hiçbir şey değiştirmiyor; aynı grup sayısında CBFC ile CBFCN aynı sonucu veriyor.
 2. Gürültü kümesini zorla büyütünce sonuç kötüleşiyor.
 3. ⭐ **Asıl belirleyici olan α-kesim**, yani her grubun modeline ne kadar veri verildiği. Bu değer büyüyünce modeller az veriyle eğitiliyor ve sonuç düşüyor."
@@ -555,6 +561,7 @@ Satır numaraları elle yazılmadı; komut **kaynak dosyalarda arayarak** buluyo
 `demo.py` (Mac'te `bash demo.sh` aynı şeyi yapar) bütün yöntemi baştan sona **gerçekten çalıştırır** ve sonuçları ekrana yazar. Bunun amacı hocaya "slaytlardaki sayılar kafadan değil, kod bunları şu an üretiyor" demek.
 
 ### Nasıl başlatılır?
+
 26. slayta gelince ⌘ + Tab ile Terminal'e geç ve yaz:
 ```bash
 python src/demo.py
@@ -594,6 +601,7 @@ CBFC-XGB   0.829         0.838  0.317       0.338       0.685     0.777  0.10
 CBFCN-XGB  0.830         0.840  0.317       0.347       0.596     0.828  0.11
 ```
 **Satırlar (modeller):** İki temel model var, lojistik regresyon (LR) ve XGBoost (XGB). Her biri üç şekilde:
+
 - `LR` / `XGB`: modelin tek başına hali (bulanık hiçbir şey yok)
 - `CBFC-…`: bulanık kümeleme + her grup için ayrı model (gürültü kümesi yok)
 - `CBFCN-…`: aynısı, ama gürültü kümeli (**makalenin yöntemi**)
