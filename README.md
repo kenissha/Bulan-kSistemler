@@ -3,7 +3,7 @@
 Gürültü kümeli bulanık k-ortalamalar (FKMN) ile kümeleme tabanlı bulanık sınıflandırmanın (CBFCN) araç sigortası hasar dosyalarında **Python ile sıfırdan yeniden uygulanması**, makale sonuçlarıyla karşılaştırılması ve tahkim/hasar süreçlerine uyarlanması.
 
 > **Ders:** Bulanık Sistemler ve Uygulamaları — Dr. Öğr. Üyesi Seçkin Arı
-> **Hazırlayan:** Rıfat Öztürk — Y255012072 · Bilgisayar Mühendisliği Yüksek Lisans · Sakarya Üniversitesi
+> **Hazırlayan:** Rıfat Öztürk — Y255012072 · Sakarya Üniversitesi
 >
 > **Sunum ve rapor:** [docs/](docs/) klasöründe (`.pptx` / `.docx` ve PDF halleri).
 >
