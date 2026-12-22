@@ -24,7 +24,7 @@ Bunu anlarsan her slaytı rahat anlatırsın:
 5. Makale "bu yöntem normal yöntemlerden daha iyi" demiş.
 6. **Ben ne yaptım?** Aynı veriyle, aynı yöntemi Python'da sıfırdan yazdım ve sonuçları karşılaştırdım.
 7. **Ne buldum?** Makalenin yöntemini doğru kurdum; sonuçlarım makaleyle neredeyse aynı (±0,01). **Ama** normal yöntemleri düzgün ayarlayınca, makaledeki "daha iyi" iddiası tutmadı. Nedenini de gösterdim.
-8. **Ekstra:** Sigorta Tahkim'de çalıştığım için, sonucu "bu dosyayı uzmana gönder / rutin işle" kararına çeviren bir **bulanık kural sistemi (Mamdani)** ekledim. Dersteki çamaşır makinesi örneği gibi.
+8. **Ekstra:** Modelin verdiği olasılığı "bu dosyayı uzmana gönder / ek belge iste / rutin işle" kararına çeviren bir **bulanık kural sistemi (Mamdani)** ekledim. Dersteki çamaşır makinesi örneği gibi.
 
 ---
 
@@ -178,14 +178,133 @@ Hoca "ilk denemede ne oldu, neyi değiştirdin?" derse anlatabileceğin hikâye.
 | **Üyelik fonksiyonu sınırlarını nasıl belirledin?** | Skor için CBFCN'nin seçtiği eşik ≈ 0,1 olduğundan "orta" terimini 0,05–0,30 arasına koydum. Risk için genel dolandırıcılık oranını (%5,9) referans aldım: altı "düşük", iki katı ve üstü "yüksek". |
 | **Bulanıklaştırma ve berraklaştırma nerede?** | Mamdani'de açıkça var: `bulaniklastir` (satır 86) ve COA (satır 105). CBFCN'de üyelik hesabı bir bulanıklaştırma, ağırlıklı ortalama bir berraklaştırma. |
 | **Bulanık mantık sonucu iyileştirdi mi?** | Dürüst cevap: güçlü modellerde AUC'yi artırmadı, lojistik regresyonda artırdı (0,805 → 0,817). Asıl katkı **yorumlanabilirlik**: hangi grubun riskli olduğunu kural olarak görebiliyoruz ve bunu açıklanabilir bir triyaj kararına çevirebiliyoruz. |
-| **Bulanık mantık olmadan aynı şeyi yapamaz mıydın?** | Tahmin kısmını yapabilirdim (normal XGBoost da iyi). Ama "bu dosya %70 bu gruba benziyor" ve "skor orta VE risk yüksek → uzman" gibi insanın okuyabileceği gerekçeler bulanık yapıdan geliyor. Tahkimde hakem ve bilirkişiye kararın gerekçesini açıklamak gerektiği için bu önemli. |
+| **Bulanık mantık olmadan aynı şeyi yapamaz mıydın?** | Tahmin kısmını yapabilirdim (normal XGBoost da iyi). Ama "bu dosya %70 bu gruba benziyor" ve "skor orta VE risk yüksek → uzman" gibi insanın okuyabileceği gerekçeler bulanık yapıdan geliyor. Hasar uzmanına "bu dosya neden uzmana gitti?" diye kararın gerekçesini açıklayabilmek için bu önemli. |
+
+---
+
+## 5. Hocanın sorduğu kod soruları: üyelik fonksiyonları, "8. kural", "neden min?"
+
+### 5.1 "Üyelik fonksiyonları nerede, nerede çağrılıyor, nasıl çalışıyor?"
+
+Projede **iki tür üyelik fonksiyonu** var. Önce bunu söyle:
+> "İki tür üyelik fonksiyonu var hocam. Biri Mamdani tarafında, derste gördüğümüz **üçgen ve yamuk** fonksiyonlar. Diğeri bulanık kümelemede; orada şekli önceden verilmiyor, **uzaklıktan hesaplanıyor**."
+
+#### (A) Üçgen ve yamuk üyelik fonksiyonları — `src/mamdani_triage.py`
+
+**Nerede tanımlı:**
+| Satır | Ne |
+|---|---|
+| **27** | `def trimf(x, a, b, c)`: üçgen fonksiyon |
+| **35** | `def trapmf(x, a, b, c, d)`: yamuk fonksiyon |
+
+**Nasıl çalışıyor:** Üçgen, iki doğrunun **küçüğüdür**: soldan yükselen doğru `(x − a)/(b − a)` ve sağa doğru inen doğru `(c − x)/(c − b)`. Satır **32**: `return np.clip(np.minimum(left, right), 0, 1)` → iki doğrunun minimumu üçgeni çizer, `clip` de sonucu 0–1 arasında tutar (dışarıda 0, tepede 1). Yamuk aynı mantık, ortada 1'de düz bir tavan var (satır **40**).
+
+**Sayıyla örnek (hocaya göster):** skor = 0,128 için "orta" = `trimf(0.128, 0.05, 0.15, 0.30)`
+- Sol doğru: (0,128 − 0,05)/(0,15 − 0,05) = **0,78**
+- Sağ doğru: (0,30 − 0,128)/(0,30 − 0,15) = 1,15
+- min(0,78; 1,15) = **0,78** → dosya "orta" terimine 0,78 derecede ait.
+
+**Nerede kullanılıyor (dilsel terimler):**
+| Satır | Ne |
+|---|---|
+| **45–47** | Skor terimleri: düşük = yamuk, orta = üçgen, yüksek = yamuk |
+| **50–52** | Küme riski terimleri |
+| **56–58** | Çıkış (öncelik) terimleri: rutin, ek belge, uzman incelemesi |
+
+**Nerede çağrılıyor (zincir):**
+```
+infer()  (satır 92)
+  └─ bulaniklastir(skor, risk)  (satır 94 → tanımı satır 86)
+        └─ SKOR_TERIMLERI / RISK_TERIMLERI içindeki trimf / trapmf çağrılır (satır 88-89)
+```
+`infer` de `demo.py`'den ve `infer_many`'den (satır 117) her dosya için çağrılır.
+
+🗣️ "Üyelik fonksiyonları satır 27 ve 35'te tanımlı. Satır 45'ten itibaren her dilsel terime bir fonksiyon atanıyor. `infer` bir dosyayı işlerken önce `bulaniklastir`'ı çağırıyor; o da bu fonksiyonları çalıştırıp her terimin üyelik derecesini veriyor. Mesela skor 0,128 'orta' terimine 0,78 derecede ait."
+
+> Canlı göstermek istersen terminalde:
+> ```bash
+> python -c "import sys; sys.path.insert(0,'src'); import mamdani_triage as mt; print(mt.trimf(0.128, 0.05, 0.15, 0.30))"
+> ```
+> Ekrana `0.78` yazar.
+
+#### (B) Bulanık kümelemedeki üyelik — `src/fuzzy_clustering.py`
+
+**Nerede tanımlı:** satır **32** `memberships_from_distances(D2, m)`. Burada sabit bir şekil yok; üyelik **uzaklıktan** hesaplanıyor:
+- Satır 45: her merkez için ağırlık = uzaklık^(−1/(m−1)); m = 2 iken bu **1/uzaklık²**. Yakın merkez → büyük ağırlık.
+- Satır 46: ağırlıklar satır toplamına bölünüyor → bir dosyanın üyelikleri toplamı 1.
+
+**Sayıyla örnek:** Bir dosyanın iki merkeze uzaklık kareleri 1 ve 4 olsun. Ağırlıklar 1/1 = 1 ve 1/4 = 0,25; toplam 1,25 → üyelikler **0,8 ve 0,2**. Yakın olan merkeze %80, uzak olana %20 ait.
+Gürültü kümesi varsa (δ² = 9 gibi) bu sabit uzaklık da üçüncü bir "merkez" gibi hesaba katılır → 0,735 / 0,184 / 0,082. Dosya iki merkeze de çok uzaksa (100 ve 120) → üyeliğin **%86'sı gürültüye** gider.
+
+**Nerede çağrılıyor:**
+| Satır | Ne |
+|---|---|
+| `fuzzy_clustering.py` **71** | FKM'nin `_membership` fonksiyonu bunu çağırır |
+| `fuzzy_clustering.py` **148** | FKMN'nin `_membership`'i önce δ² sütununu ekler (147), sonra bunu çağırır |
+| `fuzzy_clustering.py` **83, 87** | Kümeleme döngüsünde her adımda üyelikler yeniden hesaplanır |
+| `fuzzy_clustering.py` **114** | Test dosyaları için (merkezler sabit) |
+| `cbfcn.py` **95** | CBFCN, merkezlerin x kısmıyla üyelikleri hesaplar |
+| `cbfcn.py` **121, 146** | Eğitimde ve tahminde `self.membership(X)` ile çağrılır |
+
+🗣️ "Kümelemede üyelik fonksiyonunun önceden bir şekli yok; dosyanın merkezlere uzaklığından hesaplanıyor. Satır 32'deki fonksiyon, yakın merkeze büyük, uzak merkeze küçük üyelik veriyor ve toplamı 1 yapıyor. Gürültü kümesi de satır 147'de sabit bir uzaklık sütunu olarak ekleniyor."
+
+---
+
+### 5.2 "8. kural nerede çalışıyor, nerede tetikleniyor?"
+
+Önce sor ya da kendin belirt: "Mamdani'deki 8. kural mı, CBFCN'deki 8. kural mı?" İkisinin de cevabı:
+
+#### Mamdani K8: "EĞER skor yüksek VE küme riski orta İSE uzman incelemesi"
+| Ne | Nerede |
+|---|---|
+| **Tanımı** | `mamdani_triage.py` **satır 70** (KURALLAR listesinin 8. elemanı) |
+| **Çalıştığı yer** | `infer` içindeki döngü, **satır 97–101**. Döngü 9 kuralı sırayla gezer; 8. turda K8 işlenir. |
+| **Tetiklenme (ateşleme)** | **Satır 98**: `w = min(μ_skor[yüksek], μ_risk[orta])`. İki üyelik de 0'dan büyükse w > 0 olur, yani kural tetiklenir. |
+| **Ne zaman tetiklenir** | Skor 0,20'nin üstünde VE küme riski 0,055–0,120 arasında olduğunda. |
+| **Sonra** | Satır 100: "uzman incelemesi" kümesi w seviyesinde kırpılır. Satır 101: diğer kuralların çıktılarıyla max ile birleşir. |
+| **Kaç dosyada** | Test setinde 127 / 3.020 dosyada tetikleniyor. |
+
+**Örnek dosya** (canlı çıktıdan): skor 0,342, risk 0,059 → μ_skor[yüksek] = 0,94, μ_risk[orta] = 0,83 → **K8 = min(0,94; 0,83) = 0,83**. Aynı dosyada K7 de 0,17 ile tetikleniyor. COA = 83,9 → **uzman incelemesi** (ve bu dosya gerçekten dolandırıcılık).
+
+#### CBFCN K8: "EĞER Yaş genç (≈27) VE Muafiyet standart (≈400 $) O HALDE P = f_K8(x, μ)"
+| Ne | Nerede |
+|---|---|
+| **Kuralın modeli eğitilir** | `cbfcn.py` **satır 126–136**, döngüde k = 7 (0'dan saydığı için 8. kural). μ > 0,1 olan 4.665 dosyayla eğitilir. |
+| **Tetiklenme derecesi** | Dosyanın 8. kümeye üyeliği μ (`cbfcn.py` satır 89–95). |
+| **Kuralın çıktısı** | `cbfcn.py` **satır 147**: 8. modelin olasılığı P. |
+| **Sonuca katkısı** | `cbfcn.py` **satır 153** (Eşitlik 13): P × μ, toplam üyeliğe bölünerek. |
+
+**Canlı gösterim (herhangi bir kural için):**
+```bash
+python src/kural_goster.py 8
+```
+Bu komut 8. kuralı **iki kural tabanında da** gösterir: tanımlandığı satırı, ne zaman tetiklendiğini, kaç dosyada tetiklendiğini ve en güçlü tetiklendiği dosyada adım adım hesabı. Hoca başka bir kural sorarsa numarayı değiştir (1–9). Model eğitildiği için 30–60 saniye sürer.
+
+---
+
+### 5.3 "Kural için neden `min` kullandın? (return'de neden min var?)"
+
+Kodda `min` **üç ayrı yerde** geçiyor ve üçünün sebebi farklı. Hoca hangisini gösterirse ona göre cevap ver:
+
+| Nerede | Kod | Neden min? |
+|---|---|---|
+| **Üyelik fonksiyonunun return'ü** (trimf satır 32, trapmf satır 40) | `return np.clip(np.minimum(left, right), 0, 1)` | **Şekli çizmek için.** Üçgen, yükselen ve inen iki doğrunun minimumudur: tepenin solunda yükselen doğru, sağında inen doğru küçük kalır. Bu bir mantık işlemi değil, geometri. Yamukta `min(yükselen, 1, inen)` ile tavan 1'de düz kalır. |
+| **Kuralın ateşlenmesi** (satır 98) | `w = min(μ_skor, μ_risk)` | **Bulanık "VE" = minimum (T-normu).** Kural "skor yüksek **VE** risk orta" diyor; kural en zayıf koşulu kadar doğru olabilir. Skor 0,94 derece "yüksek", risk 0,83 derece "orta" ise kural en fazla 0,83 doğrudur. Derste: μ_A∩B(x) = min(μ_A(x), μ_B(x)). |
+| **Kırpma** (satır 100) | `np.minimum(w, ONCELIK_TERIMLERI[...])` | **Mamdani'nin min (kırpma) yöntemi.** Kuralın sonuç kümesi, kuralın ateşleme derecesi kadar yükseklikte kesilir. Derste "Kırpma (Min–Max)" yöntemi. |
+
+Bağlantılı sorular:
+- **"VEYA olsaydı ne kullanırdın?"** → max (S-normu). Kuralları birleştirirken zaten max kullanıyorum (satır 101).
+- **"Min yerine başka bir şey olur muydu?"** → Evet, başka T-normları da var: cebirsel çarpım (a·b), sınırlı çarpım (max(0, a + b − 1)). Derste T_min en yaygını olarak geçti; ben onu seçtim. Çarpım kullansaydım K8 = 0,94 × 0,83 = 0,78 olurdu; sonuç biraz değişirdi ama yöntem aynı.
+- **"Kırpma yerine ne kullanılabilirdi?"** → Ölçeklendirme (Max–Dot): çıkış kümesini kesmek yerine w ile çarpmak. Derste ikisi de var.
+
+🗣️ "Return'deki min mantık işlemi değil hocam, üçgenin şeklini çiziyor: yükselen ve inen doğrunun küçüğü. Kuraldaki min ise bulanık VE: kural, en zayıf koşulu kadar doğru olabilir. Bu derste gördüğümüz minimum T-normu. Kırpmadaki min de Mamdani'nin min yöntemi: çıkış kümesini kuralın gücü kadar kesiyor."
 
 ---
 
 ## BÖLÜM A — GİRİŞ (slayt 1–5, ~3 dk)
 
 ### Slayt 1 — Kapak ⏱️ 20 sn
-🗣️ "Merhaba hocam. Benim konum sigorta dolandırıcılığının tespitinde gürültü kümeli bulanık sınıflandırma. 2024'te Applied Soft Computing dergisinde yayımlanmış bir makaleyi inceledim, yöntemini Python'da sıfırdan yeniden yazdım ve sonuçlarımı makalenin sonuçlarıyla karşılaştırdım. Sonda da yöntemi çalıştığım Sigorta Tahkim Komisyonu'ndaki hasar süreçlerine nasıl uygulayabileceğimizi göstereceğim."
+🗣️ "Merhaba hocam. Benim konum sigorta dolandırıcılığının tespitinde gürültü kümeli bulanık sınıflandırma. 2024'te Applied Soft Computing dergisinde yayımlanmış bir makaleyi inceledim, yöntemini Python'da sıfırdan yeniden yazdım ve sonuçlarımı makalenin sonuçlarıyla karşılaştırdım. Sonda da derste gördüğümüz Mamdani kural sistemiyle, modelin sonucunu bir karara nasıl çevirdiğimi göstereceğim."
 
 ➡️ "Önce sunumun akışını göstereyim."
 
@@ -347,14 +466,14 @@ Hoca "ilk denemede ne oldu, neyi değiştirdin?" derse anlatabileceğin hikâye.
 🗣️ "Model her dosyaya bir olasılık veriyor. 'Dolandırıcılık' demek için 0,5 eşiği kullanırsak, mavi noktalar, modeller dolandırıcılıkların sadece %5'ini yakalıyor; makaledeki düşük oranlar da buna benziyor. Makalenin kendi önerdiği yöntemle eşik 0,1 civarına inince, turuncu noktalar, yakalama oranı %76'ya çıkıyor."
 🗣️ "⭐ **Yani dengesiz veride eşiği doğru seçmek, yöntemi değiştirmekten çok daha önemli.**"
 
-➡️ "Son bölümde bunu tahkim sürecine nasıl uyguladığımı göstereceğim."
+➡️ "Son bölümde derste gördüğümüz Mamdani kural sistemini nasıl eklediğimi göstereceğim."
 
 ---
 
-## BÖLÜM E — TAHKİM UYARLAMASI ve SONUÇ (slayt 22–25, ~4 dk)
+## BÖLÜM E — MAMDANİ KURAL TABANI ve SONUÇ (slayt 22–25, ~4 dk)
 
 ### Slayt 22 — Mamdani kural tabanı ⭐ ⏱️ 1 dk 15 sn
-🗣️ "Bu bölüm makalede yok, benim eklemem. Sigorta Tahkim Komisyonu'nda çalışıyorum. Model bir olasılık veriyor ama uzmanın ihtiyacı bir karar: bu dosyayı rutin mi işleyeyim, ek belge mi isteyeyim, uzmana mı göndereyim? Bunun için derste gördüğümüz **Mamdani bulanık çıkarımını** kullandım."
+🗣️ "Bu bölüm makalede yok, benim eklemem. Model bir olasılık veriyor ama hasar uzmanının ihtiyacı bir karar: bu dosyayı rutin mi işleyeyim, ek belge mi isteyeyim, uzmana mı göndereyim? Bunun için derste gördüğümüz **Mamdani bulanık çıkarımını** kullandım."
 🎯 Üstteki dört kutu (akış).
 🗣️ "Akış şöyle: hasar dosyası geliyor, CBFCN puan veriyor, Mamdani kuralları bu puanı karara çeviriyor."
 🎯 Soldaki üyelik fonksiyonu grafikleri.
@@ -369,7 +488,7 @@ Hoca "ilk denemede ne oldu, neyi değiştirdin?" derse anlatabileceğin hikâye.
 🎯 Alttaki italik örnek cümle.
 🗣️ "Bir dosya için adım adım: skor 0,128, 'orta' terimine 0,78 derecesinde ait. Risk 0,061, 'orta' terimine 0,98 derecesinde ait. K5 kuralı, ikisinin minimumu olan 0,78 derecesinde çalışıyor. Çıkış kümeleri kırpılıp maksimumla birleştiriliyor, alan merkezi 50,6 çıkıyor ve karar 'ek belge'."
 🎯 Sağdaki tablo (uzman incelemesi %37).
-🗣️ "⭐ **Uzmana gönderilen 73 dosyanın %37'si gerçekten dolandırıcılık; genel oranın 6 katı. Rutin gruptakilerin %98'i temiz.** Kararın gerekçesi kural olarak okunabildiği için tahkimde hakem ve bilirkişiye açıklanabilir."
+🗣️ "⭐ **Uzmana gönderilen 73 dosyanın %37'si gerçekten dolandırıcılık; genel oranın 6 katı. Rutin gruptakilerin %98'i temiz.** Kararın gerekçesi kural olarak okunabildiği için uzmana açıklanabilir."
 
 ### Slayt 24 — Sonuç ⏱️ 40 sn
 🎯 Tabloyu yukarıdan aşağı: yeşil satırlar, sonra kırmızılar.
@@ -378,36 +497,163 @@ Hoca "ilk denemede ne oldu, neyi değiştirdin?" derse anlatabileceğin hikâye.
 🗣️ "⭐ **Bence bulanık yaklaşımın asıl katkısı yorumlanabilirlik: hangi grubun riskli olduğunu kural olarak görebiliyoruz ve bunu triyaj kararına çevirebiliyoruz.**"
 
 ### Slayt 25 — Sınırlılıklar ⏱️ 20 sn
-🗣️ "Sınırlılıklar: sadece bir veri setini kullandım, on yerine altı algoritma kullandım ve makalede verilmeyen iki parametreyi kendim seçtim. Gelecekte ikinci veri setiyle ve gerçek tahkim dosyalarıyla denenebilir."
+🗣️ "Sınırlılıklar: sadece bir veri setini kullandım, on yerine altı algoritma kullandım ve makalede verilmeyen iki parametreyi kendim seçtim. Gelecekte ikinci veri setiyle ve gerçek bir hasar inceleme sürecinde denenebilir."
 
 ➡️ "Şimdi kodu çalıştırıp göstermek istiyorum."
 
 ---
 
-## BÖLÜM F — CANLI DEMO (slayt 26, ~3 dk)
+## BÖLÜM F — CANLI DEMO (slayt 26, ~4 dk): çıktının her satırı ne demek?
 
-### Slayt 26'da dur → Terminal'e geç
-(⌘ + Tab ile Terminal penceresine geç.)
+### Demo nedir, neden çalıştırıyoruz?
+`demo.py` (Mac'te `bash demo.sh` aynı şeyi yapar) bütün yöntemi baştan sona **gerçekten çalıştırır** ve sonuçları ekrana yazar. Bunun amacı hocaya "slaytlardaki sayılar kafadan değil, kod bunları şu an üretiyor" demek.
 
-**Yazacağın tek komut:**
+### Nasıl başlatılır?
+26. slayta gelince ⌘ + Tab ile Terminal'e geç ve yaz:
 ```bash
 python src/demo.py
 ```
-*(Ya da `bash demo.sh`; ikisi de aynı işi yapar.)*
+🗣️ Çalışırken (30–90 saniye sürer): "Bu dosya veriyi yüklüyor, modelleri eğitiyor, kural tabanını çıkarıyor ve Mamdani çıkarımını yapıyor. Hepsini canlı çalıştırıyorum."
 
-🗣️ çalışırken: "Bu dosya bütün yöntemi otuz saniyede baştan çalıştırıyor."
+Ekranda önce `eğitildi: LR … eğitildi: CBFCN-XGB` satırları akar; bunlar modellerin sırayla eğitildiğini gösterir, üzerinde durma. Sonra 5 bölüm gelir. **Bölüm 1'den başlayarak ekranı yukarı kaydır ve her bölümü göster.**
 
-Çıktı ekranda 5 bölüm halinde gelecek. **Evet, terminalde çıkan yazıları göstereceksin.** Her bölümde ekranı yukarı kaydırıp şunu söyle:
+> ⚠️ **Önemli:** Demo **tek bir** eğitim/test bölmesi kullanır (seed = 0). Slaytlardaki sayılar ise **5 bölmenin ortalaması**. Bu yüzden demodaki sayılar slayttakilerden biraz farklı (ör. CBFCN-XGB demoda 0,830, slaytta 0,838). Hoca sorarsa: **"Demo tek bölme, slaytlar beş bölmenin ortalaması; o yüzden küçük fark var."**
 
-| Ekranda gördüğün başlık | Fare ile göster | Söyle |
-|---|---|---|
-| **1) VERİ** | "15100 kayıt … 892 dolandırıcılık" | "Veri makaleyle birebir aynı." |
-| **2) MODELLER** | "AUC" ve "AUC (makale)" sütunları | "Bu tablo canlı karşılaştırma: solda benim AUC, yanında makalenin. CBFCN satırları makaleye çok yakın." |
-| **3) KURAL TABANI** | K2 satırı (500 $, 17,5) | "Modelin 9 kuralı. K2 en riskli grup." |
-| **4) EŞİTLİK 13** | İki satırdaki aynı sayılar | "Makaledeki Eşitlik 13'ü elle hesapladım; kodun çıktısıyla birebir aynı. Yani formülü doğru uyguladığımı gösteriyor." |
-| **5) MAMDANİ** | Kural tablosu → "Örnek dosya" satırları → en alttaki tablo | "Kural tablosu bu. Bu dosya için önce bulanıklaştırma, sonra hangi kuralın kaç derecede çalıştığı: K5 = 0,78. Sonra COA ve karar. En altta da uzman grubunda %37." |
+---
 
-> Demo çalışmazsa: "Hocam sonuçlar slaytlarda da var" de ve slayt 18 ile 23'e dön. Panik yok.
+### Bölüm 1 — VERİ
+```
+1) VERİ: makale Tablo 3 -> 15100 kayıt, 892 dolandırıcılık (%5,90)
+Bizim veri : 15100 kayıt, 42 değişken, 892 dolandırıcılık (%5.91)
+Eğitim/test: 12080 / 3020 (tabakalı %80/%20, seed=0)
+```
+| Satır | Ne demek |
+|---|---|
+| Başlık satırı | Makalenin Tablo 3'te yazdığı sayılar: 15.100 dosya, 892 dolandırıcılık. |
+| `Bizim veri` | Benim kodumun yüklediği veri: **aynı sayılar**. 42 = makalenin seçtiği değişken sayısı. |
+| `Eğitim/test` | 12.080 dosyayla model eğitiliyor, modelin hiç görmediği 3.020 dosyayla test ediliyor. **Tabakalı**: dolandırıcılık oranı (%5,9) iki parçada da aynı tutuluyor. **seed = 0**: rastgele bölme sabit, her çalıştırmada aynı sonuç. |
+
+🗣️ "İlk bölüm verinin makaleyle birebir aynı olduğunu gösteriyor: 15.100 dosya, 892 dolandırıcılık. Verinin %80'iyle eğitip %20'siyle test ediyorum."
+
+---
+
+### Bölüm 2 — MODELLER (canlı karşılaştırma)
+```
+             AUC  AUC (makale)      H  H (makale)  Duyarlılık  Özgüllük  eşik
+LR         0.801         0.776  0.283       0.237       0.899     0.621  0.06
+CBFC-LR    0.808         0.804  0.285       0.280       0.927     0.594  0.04
+CBFCN-LR   0.807         0.817  0.276       0.298       0.882     0.615  0.05
+XGB        0.844         0.822  0.356       0.298       0.742     0.753  0.09
+CBFC-XGB   0.829         0.838  0.317       0.338       0.685     0.777  0.10
+CBFCN-XGB  0.830         0.840  0.317       0.347       0.596     0.828  0.11
+```
+**Satırlar (modeller):** İki temel model var, lojistik regresyon (LR) ve XGBoost (XGB). Her biri üç şekilde:
+- `LR` / `XGB`: modelin tek başına hali (bulanık hiçbir şey yok)
+- `CBFC-…`: bulanık kümeleme + her grup için ayrı model (gürültü kümesi yok)
+- `CBFCN-…`: aynısı, ama gürültü kümeli (**makalenin yöntemi**)
+
+**Sütunlar:**
+| Sütun | Ne demek |
+|---|---|
+| `AUC` | **Benim** sonucum: model dolandırıcı dosyaya normal dosyadan daha yüksek puan veriyor mu (0,5 rastgele, 1 mükemmel). |
+| `AUC (makale)` | **Makalenin** aynı model için raporladığı değer. Yan yana koydum ki doğrudan karşılaştırılsın. |
+| `H` / `H (makale)` | H-measure; aynı karşılaştırma, başka bir ölçüyle. |
+| `Duyarlılık` | Gerçek dolandırıcılıkların yüzde kaçını yakaladık (0,742 = %74). |
+| `Özgüllük` | Normal dosyaların yüzde kaçına doğru "normal" dedik. |
+| `eşik` | Modelin seçtiği karar eşiği: olasılık bunun üstündeyse "dolandırıcılık". ≈ 0,1 civarında. |
+
+🗣️ "Bu tablo canlı karşılaştırma. Solda benim AUC, yanında makalenin. CBFCN-XGB bende 0,830, makalede 0,840; yakın. Ama normal XGB bende 0,844, makalede 0,822; yani benim normal modelim daha güçlü. Slayt 18'de gösterdiğim farkın aynısı. Son sütunda modelin seçtiği eşik var, 0,1 civarında."
+
+---
+
+### Bölüm 3 — CBFCN'nin KURAL TABANI
+```
+Kural sayısı: 9 (8 gerçek küme + 1 gürültü kümesi),  δ = 67.44
+Kural k: EĞER dosya K_k'ya μ_k derecesinde aitse O HALDE P = f_k(x, μ_k);  çıkış = Σ μ_k P_k / Σ μ_k
+
+  Kural   EĞER (öncül)                                          Ağırlık  Dolandırıcılık %  Alt örneklem   α
+     K1   Yaş orta yaşlı (≈48) VE Muafiyet standart (≈400 $)       1999        5.4             3915       0.1
+     K2   Yaş orta yaşlı (≈42) VE Muafiyet yüksek (≈500 $)          203       17.5            12080       0.0
+     ...
+Gürültü   dosya hiçbir tipik gruba benzemiyorsa                       41        7.3            12080       0.0
+
+Gürültü üyeliği > 0,01 olan dosya oranı: %3.3  (gürültü kümesi neredeyse boş)
+```
+| Satır / sütun | Ne demek |
+|---|---|
+| `Kural sayısı: 9` | 8 grup + 1 gürültü grubu = 9 kural. |
+| `δ = 67.44` | Gürültü kümesinin her dosyaya olan sabit uzaklığı. Bir dosya bütün grup merkezlerine 67'den uzaksa gürültü sayılır. |
+| `Kural k: EĞER … O HALDE …` | Her grubun bir bulanık kural olduğunu gösteren genel kalıp; çıkış üyeliklerle ağırlıklı ortalama. |
+| `EĞER (öncül)` | Grubun tipik dosyasının özeti, yani grup merkezi. K2 = "yaş 42 civarı, muafiyet 500 $". |
+| `Ağırlık (≈dosya)` | Gruba ait üyeliklerin toplamı, yani gruba yaklaşık kaç dosya düştüğü. (Derste gördüğümüz **bulanık kümenin kardinalitesi**: \|A\| = Σ μ.) |
+| `Dolandırıcılık %` | O grupta dolandırıcılık oranı. Genel oran %5,9; **K2'de %17,5**, yani en riskli grup. |
+| `Alt örneklem` | O kuralın modelini eğitmek için kullanılan dosya sayısı (α-kesimden geçenler). |
+| `α` | 0,1 = "gruba en az 0,1 derecede ait olanlar alındı". **0,0** = grup küçük olduğu için makaledeki kural gereği tüm veri kullanıldı (bu yüzden alt örneklem 12.080). |
+| Son satır | Dosyaların sadece %3,3'ünün gürültü üyeliği kayda değer, yani gürültü kümesi neredeyse boş. |
+
+🗣️ "Bu bölüm CBFCN'nin kural tabanı. Her grup bir kural: 'EĞER dosya bu gruba benziyorsa O HALDE bu grubun modeli karar verir.' Öncül sütunu grubun tipik dosyası; mesela K2, yaşı 42 civarında ve muafiyeti 500 dolar olanlar. Bu grupta dolandırıcılık %17,5, genel oranın üç katı. Ağırlık sütunu, derste gördüğümüz bulanık kardinalite; gruba yaklaşık kaç dosyanın düştüğü. Gürültü kuralının ağırlığı sadece 41; yani gürültü kümesi neredeyse boş."
+
+---
+
+### Bölüm 4 — EŞİTLİK 13'ÜN DOĞRULANMASI
+```
+Elle  Σ P_k·μ_k / Σ μ_k : [0.0159 0.0736 0.0019]
+predict_proba         : [0.0159 0.0736 0.0019]
+```
+| Satır | Ne demek |
+|---|---|
+| `Elle …` | Test setindeki ilk 3 dosya için, makaledeki Eşitlik 13'ü (her kuralın olasılığı × üyelik, toplam / üyelik toplamı) **ayrıca, elle** hesapladım. |
+| `predict_proba` | Aynı 3 dosya için modelin kendi çıktısı. |
+| Sayılar | 0,0159 = ilk dosyanın dolandırıcılık olasılığı %1,6; ikincisi %7,4; üçüncüsü %0,2. |
+
+🗣️ "Bu bölüm formülü doğru uyguladığımı gösteriyor. Makaledeki Eşitlik 13'ü elle hesapladım, modelin çıktısıyla birebir aynı: 0,0159, 0,0736, 0,0019. Yani model, kuralların sonuçlarını üyeliklerle ağırlıklı ortalayarak karar veriyor."
+
+---
+
+### Bölüm 5 — MAMDANİ (kural tablosu + adım adım çıkarım)
+**a) Kural tablosu**
+```
+                       risk düşük             risk orta           risk yüksek
+skor düşük              K1: rutin             K2: rutin          K3: ek_belge
+skor orta            K4: ek_belge          K5: ek_belge  K6: uzman_incelemesi
+skor yüksek  K7: uzman_incelemesi  K8: uzman_incelemesi  K9: uzman_incelemesi
+```
+Satırlar birinci girdi (**CBFCN skoru**), sütunlar ikinci girdi (**küme riski**: dosyanın benzediği grupların geçmiş dolandırıcılık oranı). Her hücre bir kural. Örnek K6: "EĞER skor orta VE risk yüksek İSE uzman incelemesi".
+
+🗣️ "Bu, derste gördüğümüz çamaşır makinesi örneğindeki gibi bir kural tablosu: iki girdinin üçer terimi var, 3'e 3, 9 kural."
+
+**b) Bir dosya için adım adım**
+```
+Örnek dosya #1029: skor = 0.128, küme riski = 0.061, gerçek etiket = 0
+  1) Bulanıklaştırma  skor: {'düşük': 0.0, 'orta': 0.78, 'yüksek': 0.0}  risk: {'düşük': 0.0, 'orta': 0.98, 'yüksek': 0.02}
+  2) Ateşlenen kurallar (VE = min): K5=0.78, K6=0.02
+  3) Kırpma (min) + birleşim (max) + alan merkezi (COA) -> öncelik = 50.6 -> ek_belge
+```
+| Satır | Ne demek |
+|---|---|
+| `Örnek dosya` | Test setinden bir dosya: CBFCN skoru 0,128, küme riski 0,061. `gerçek etiket = 0` → bu dosya aslında normal. |
+| `1) Bulanıklaştırma` | Sayıları dilsel terimlere çevirme. Skor 0,128 → "orta" terimine **0,78** üyelik. Risk 0,061 → "orta" **0,98**, "yüksek" **0,02**. |
+| `2) Ateşlenen kurallar` | Hangi kural ne kadar çalıştı. K5 (skor orta VE risk orta) = min(0,78; 0,98) = **0,78**. K6 (skor orta VE risk yüksek) = min(0,78; 0,02) = **0,02**. Diğerleri 0. "VE" için minimum alınıyor (T-normu). |
+| `3) …COA` | Her kuralın çıkış kümesi ateşleme derecesinde kırpılıyor, hepsi maksimumla birleştiriliyor, şeklin ağırlık merkezi (alan merkezi) alınıyor: **50,6** → bu puan "ek belge" terimine düşüyor. |
+
+🗣️ "Bir dosya üzerinde adım adım: Skor 0,128; bu 'orta' terimine 0,78 derecede ait. Risk 0,061; 'orta'ya 0,98 derecede ait. K5 kuralı ikisinin minimumu olan 0,78 derecesinde çalışıyor; K6 da çok az, 0,02. Çıkış kümeleri kırpılıp maksimumla birleştiriliyor, alan merkezi 50,6 çıkıyor ve karar 'ek belge'. Derste gördüğümüz Mamdani'nin birebir aynısı."
+
+**c) Kuralların çalışması ve sonuç**
+```
+Her kuralın ateşlendiği test dosyası sayısı: K1=2411, K2=1971, K3=105, K4=1164, K5=978, K6=55, K7=135, K8=127, K9=8
+                  dosya sayısı  gerçek dolandırıcılık oranı
+ek_belge                   819                        0.126
+rutin                     2128                        0.023
+uzman_incelemesi            73                        0.370
+```
+| Satır | Ne demek |
+|---|---|
+| `Her kuralın ateşlendiği…` | 3.020 test dosyasının kaçında her kural sıfırdan büyük derecede çalıştı. **Hepsi en az 8 dosyada çalışıyor**, yani hiçbir kural boşta değil. (Bir dosyada birden fazla kural çalışabildiği için toplamları 3.020'den fazla.) |
+| Alt tablo | Mamdani'nin verdiği karara göre gruplar. "uzman_incelemesi" denen **73** dosyanın **%37'si** gerçekten dolandırıcılık (genel oranın ≈ 6 katı); "rutin" denen 2.128 dosyada oran sadece **%2,3**. |
+
+🗣️ "Son kısımda dokuz kuralın hepsinin gerçekten çalıştığı görülüyor. Sonuç olarak Mamdani'nin 'uzman incelemesi' dediği 73 dosyanın %37'si gerçekten dolandırıcılık, rutin dediklerinde ise sadece %2. Yani kurallar riskli dosyaları ayırabiliyor."
+
+> Demo çalışmazsa: "Hocam sonuçların hepsi slaytlarda da var" de, slayt 10, 18 ve 23'e dön. Panik yok.
 
 ---
 
@@ -473,5 +719,6 @@ Sonra sunuma dön, **29. slayt (Teşekkürler)**: "Teşekkür ederim hocam, soru
 1. Sunumu baştan sona **sesli** bir kere anlat. Süre tut (~15 dk hedef).
 2. Terminalde `python src/demo.py` çalıştır, 5 bölümü sırayla göster.
 3. VS Code'da ⌃ + G ile 32, 147, 153, 62 satırlarına git.
+4. `python src/kural_goster.py 8` çalıştır, çıktıyı bölüm 5.2'deki tabloyla karşılaştır.
 
 Bunu bir kere yaparsan yarın teklemezsin. 💪

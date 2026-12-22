@@ -1,6 +1,6 @@
 # Sigorta Dolandırıcılığı Tespitinde Gürültü Kümeli Bulanık Sınıflandırma (CBFCN)
 
-Gürültü kümeli bulanık k-ortalamalar (FKMN) ile kümeleme tabanlı bulanık sınıflandırmanın (CBFCN) araç sigortası hasar dosyalarında **Python ile sıfırdan yeniden uygulanması**, makale sonuçlarıyla karşılaştırılması ve tahkim/hasar süreçlerine uyarlanması.
+Gürültü kümeli bulanık k-ortalamalar (FKMN) ile kümeleme tabanlı bulanık sınıflandırmanın (CBFCN) araç sigortası hasar dosyalarında **Python ile sıfırdan yeniden uygulanması**, makale sonuçlarıyla karşılaştırılması ve Mamdani kural tabanıyla hasar dosyası triyajı.
 
 > **Ders:** Bulanık Sistemler ve Uygulamaları — Dr. Öğr. Üyesi Seçkin Arı
 > **Hazırlayan:** Rıfat Öztürk — Y255012072 · Sakarya Üniversitesi
@@ -62,7 +62,7 @@ Sigorta dolandırıcılığı nadirdir (veri setimizde %5,9) ve çok farklı bi�
 - FKM, FKMN ve bulanık siluet indeksi **numpy ile sıfırdan** yazıldı ([src/fuzzy_clustering.py](src/fuzzy_clustering.py)).
 - CBFCN algoritması makaledeki 7 + 5 adıma birebir uyacak şekilde, scikit-learn uyumlu bir sınıf olarak yazıldı ([src/cbfcn.py](src/cbfcn.py)).
 - Makalenin VIFD deneyi aynı veri, aynı temizlik ve aynı 42 değişkenle yeniden üretildi; sonuçlar makaledeki Tablo 4, 6 ve 8 ile karşılaştırıldı.
-- **Kendi eklememiz:** tahkim/hasar süreci için Mamdani bulanık triyaj modülü ([src/mamdani_triage.py](src/mamdani_triage.py)).
+- **Kendi eklememiz:** hasar dosyası triyajı için Mamdani bulanık kural sistemi ([src/mamdani_triage.py](src/mamdani_triage.py)).
 
 ---
 
@@ -94,6 +94,7 @@ Bulan-kSistemler/
 │   ├── models.py                   # 6 temel model (+ macOS yedek modeli)
 │   ├── kural_tabani.py             # CBFCN'nin kural tabanı tablosu
 │   ├── demo.py                     # sınıf içi canlı demo
+│   ├── kural_goster.py             # tek bir kuralı gösterir: python src/kural_goster.py 8
 │   └── plots.py                    # tüm grafikler
 ├── notebooks/
 │   └── cbfcn_sigorta_dolandiricilik.ipynb   # adım adım anlatım (çıktılarıyla)
@@ -297,9 +298,9 @@ Her küme bir bulanık kuraldır: *EĞER dosya K_k'ya μ_k derecesinde aitse O H
 | K8 | Yaş genç (≈27) VE Muafiyet standart (≈400 $) | 2.337 | 5,8 |
 | Gürültü | dosya hiçbir tipik gruba benzemiyorsa | 41 | 7,3 |
 
-## 🏛️ Tahkim / hasar sürecine uyarlama: Mamdani triyaj (kendi eklememiz)
+## 🧭 Hasar dosyası triyajı: Mamdani kural tabanı (kendi eklememiz)
 
-CBFCN bir olasılık üretir; ancak hasar uzmanının ya da hakemin ihtiyacı "bu dosyayla ne yapayım?" sorusunun cevabıdır. Ders notlarındaki Mamdani yapısıyla:
+CBFCN bir olasılık üretir; ancak hasar uzmanının ihtiyacı "bu dosyayla ne yapayım?" sorusunun cevabıdır. Ders notlarındaki Mamdani yapısıyla:
 
 - **Girdi 1:** CBFCN skoru (düşük / orta / yüksek)
 - **Girdi 2:** küme riski = Σ_k μ_k · r_k, yani dosyanın benzediği kümelerin geçmiş dolandırıcılık oranı (düşük / orta / yüksek; genel orana göre)
@@ -323,12 +324,12 @@ Test setinde (CBFCN-XGB, seed = 0):
 | ek belge | 819 | %12,6 |
 | uzman incelemesi | 73 | **%37,0** |
 
-"Uzman incelemesi" grubundaki dosyaların dolandırıcılık oranı genel oranın (%5,9) **≈ 6 katı**. Kararın gerekçesi dilsel kurallarla açıklanabiliyor; bu da tahkimde hakem ve bilirkişi için şeffaflık sağlıyor.
+"Uzman incelemesi" grubundaki dosyaların dolandırıcılık oranı genel oranın (%5,9) **≈ 6 katı**. Kararın gerekçesi dilsel kurallarla açıklanabiliyor; uzman neden o karara varıldığını görebiliyor.
 
 ![Mamdani ÜF](results/figures/12_mamdani_uyelik_fonksiyonlari.png)
 ![Karar yüzeyi](results/figures/13_mamdani_karar_yuzeyi.png)
 
-> Bu modül makalede yoktur. Üyelik fonksiyonu parametreleri uzman varsayımıdır ve gerçek tahkim verisiyle doğrulanmamıştır.
+> Bu modül makalede yoktur. Üyelik fonksiyonu parametreleri uzman varsayımıdır ve gerçek bir hasar inceleme sürecinde doğrulanmamıştır.
 
 ---
 

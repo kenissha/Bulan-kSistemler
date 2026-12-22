@@ -50,7 +50,7 @@ Her slaytta ne söyleneceği ayrıntılı olarak [KONUSMA_METNI.md](KONUSMA_METN
 
 | # | Slayt | Süre | Ne söylenecek (özet) |
 |---|---|---|---|
-| 1 | Kapak | 0:20 | Makale, ne yaptığım: yeniden ürettim + karşılaştırdım + tahkime uyarladım. |
+| 1 | Kapak | 0:20 | Makale, ne yaptığım: yeniden ürettim + karşılaştırdım + Mamdani kural sistemi ekledim. |
 | 2 | Plan | 0:15 | Ağırlık 4. bölümde: makale ↔ bizim sonuçlar. |
 | 3 | Problem | 0:40 | Dolandırıcılık nadir (%5,9) ve çok biçimli; doğruluk yanıltıcı (%94,1). |
 | 4 | Neden bulanık | 0:40 | Klasik küme 0/1, bulanık küme μ ∈ [0,1]; "kısmen şüpheli" dosya; gürültü kümesi. |

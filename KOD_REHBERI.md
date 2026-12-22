@@ -190,7 +190,7 @@ Sonuç (test, 3.020 dosya): rutin 2.128 (%2,3 dolandırıcılık), ek belge 819 
 | Risk terimleri nereden? | Genel orana göre: düşük < %5,9, orta ≈ %5,9, yüksek ≥ 2 × %5,9 = %12. |
 | Neden Mamdani, Sugeno değil? | Çıkış dilsel bir karar (rutin / ek belge / uzman). CBFCN zaten Sugeno tipi; ikisini birlikte göstermiş olduk. |
 | Neden min / max? | Derste gördüğümüz standart Mamdani: VE için min T-normu, birleşim için max S-normu, kırpma yöntemi. |
-| Parametreler nereden? | Uzman varsayımı; skor için CBFCN'nin optimize eşiği ≈ 0,1 dikkate alındı. Gerçek tahkim verisiyle doğrulanmadı (sınırlılık). |
+| Parametreler nereden? | Uzman varsayımı; skor için CBFCN'nin optimize eşiği ≈ 0,1 dikkate alındı. Gerçek bir inceleme sürecinde doğrulanmadı (sınırlılık). |
 
 ---
 
@@ -252,6 +252,8 @@ Sonuç (test, 3.020 dosya): rutin 2.128 (%2,3 dolandırıcılık), ek belge 819 
 6. 5. bölüm: **Mamdani 3 × 3 kural tablosu**, bir dosya için adım adım çıkarım, kural ateşlemeleri → `src/mamdani_triage.py` satır 62 (kurallar) ve 92–108'i aç (min / kırpma / max / COA).
 
 Hoca belirli bir yeri sorarsa: **üyelik formülü → `fuzzy_clustering.py:32–46`**, **gürültü kümesi → `fuzzy_clustering.py:145–148`**, **CBFCN adımları → `cbfcn.py:102–140`**, **Eş. 13 → `cbfcn.py:153`**, **kural tabanı → `mamdani_triage.py:62` ve `kural_tabani.py:29`**.
+
+Belirli bir kural sorulursa ("8. kural nerede tetikleniyor?"): `python src/kural_goster.py 8`. Kuralın tanım satırını, ateşleme satırını (`mamdani_triage.py:98`, VE = min), kaç dosyada tetiklendiğini ve bir dosyada adım adım hesabı gösterir; CBFCN tarafında da aynı numaralı kuralı gösterir. Üyelik fonksiyonları ve "neden min?" sorularının cevabı: `KONUSMA_METNI.md` bölüm 5.
 
 ---
 

@@ -1,5 +1,5 @@
 """
-Tahkim / hasar süreci için Mamdani bulanık triyaj (KENDİ EKLEMEMİZ — makalede yoktur).
+Hasar dosyası triyajı için Mamdani bulanık kural sistemi (KENDİ EKLEMEMİZ — makalede yoktur).
 
 Amaç: CBFCN'nin çıktılarını, uzmanın okuyabileceği dilsel kurallarla tek bir
 "inceleme önceliği" puanına (0-100) çevirmek. Ders notlarındaki adımların birebir uygulamasıdır:
