@@ -10,7 +10,7 @@ Hocanın beklentisi: **(1) makaledeki çalışmayı ve sonuçlarını kendi sonu
 
 | Ek / bağlantı | Dosya | Neden |
 |---|---|---|
-| Rapor | `docs/RifatOzturk_Y255012072_Rapor.pdf` | Her bilgisayarda aynı açılır (36 sayfa) |
+| Rapor | `docs/RifatOzturk_Y255012072_Rapor.pdf` | Her bilgisayarda aynı açılır (35 sayfa) |
 | Sunum | `docs/RifatOzturk_Y255012072_Sunum.pdf` | Yedek; asıl sunum .pptx ile yapılır |
 | Kod | https://github.com/kenissha/Bulan-kSistemler | Kodun tamamı, README, notebook |
 | (İsteğe bağlı) Paket | `RifatOzturk_Y255012072_BulanikSistemler.zip` | Hepsi tek dosyada (sunum, rapor, kod, makale) |
@@ -50,34 +50,27 @@ Her slaytta ne söyleneceği ayrıntılı olarak [KONUSMA_METNI.md](KONUSMA_METN
 
 | # | Slayt | Süre | Ne söylenecek (özet) |
 |---|---|---|---|
-| 1 | Kapak | 0:20 | Makale, ne yaptığım: yeniden ürettim + karşılaştırdım + Mamdani kural sistemi ekledim. |
-| 2 | Plan | 0:15 | Ağırlık 4. bölümde: makale ↔ bizim sonuçlar. |
-| 3 | Problem | 0:40 | Dolandırıcılık nadir (%5,9) ve çok biçimli; doğruluk yanıltıcı (%94,1). |
-| 4 | Neden bulanık | 0:40 | Klasik küme 0/1, bulanık küme μ ∈ [0,1]; "kısmen şüpheli" dosya; gürültü kümesi. |
-| 5 | İlgili çalışmalar | 0:30 | Literatürde bulanık kümeleme aykırıları **atmak** için kullanılmış; bu makale **modele dahil ediyor**. |
-| 6 | Makale | 0:30 | Künye, ODTÜ/Ankara, iddia: CBFCN 6 metriğin 5'inde en iyi. |
-| 7 | FKM | 0:50 | Amaç fonksiyonu, üyelik ve merkez güncelleme; m = 2. |
-| 8 | FKMN | 0:50 | Gürültü kümesi: her noktaya sabit δ; oyuncak örnekte merkezler bozulmuyor. |
-| 9 | CBFCN 7 adım | 1:00 | z = (x, y) ile kümeleme, x ile üyelik, α-kesim, küme başına model, Eş. 13, eşik. |
-| 10 | **CBFCN kural tabanı** | 0:50 | **Her küme bir kural.** EĞER Yaş … VE Muafiyet … O HALDE f_k. K2 (500 $) %17,5. Sugeno tipi. |
-| 11 | Makalenin deney düzeni | 0:30 | 2 veri, 10 algoritma, 6 metrik, 5 bölme. |
-| 12 | Makalenin bulguları | 0:40 | CBFCN-XGB 0,840; ama duyarlılık ≤ %20 (dikkat çek). |
-| 13 | Yazılım mimarisi | 0:40 | Hazır bulanık kütüphane yok; numpy ile sıfırdan; scikit-learn uyumlu. |
-| 14 | Makaleye sadakat | 0:40 | Neyi birebir, neyi basitleştirdim (δ, α makalede yok). |
-| 15 | Veri | 0:30 | 15.100 / 892 makaleyle **birebir**. |
-| 16 | Karşılaştırma 1 | 0:50 | SIL.F: ham veride k = 4 tepe (makaleyle aynı); standartta ≈ 0 → makale ölçeklememiş. |
-| 17 | Karşılaştırma 2 | 0:40 | Dolandırıcılık 500 $ kümesinde birikiyor (Şekil 2 ile uyumlu); gürültü kümesi boş. |
-| 18 | **Karşılaştırma 3** | 1:00 | **Ana tablo.** CBFCN ±0,01 ile yeniden üretildi; fark geleneksel modellerde (RF 0,518 vs 0,816). |
-| 19 | Karşılaştırma 4 | 0:40 | Sıralama tersine döndü: makale CBFCN > CBFC > ML, biz ML > CBFC > CBFCN. |
-| 20 | Ablasyon | 0:50 | Gürültü kümesi tek başına etkisiz; belirleyici α-kesim. |
-| 21 | Eşik | 0:40 | 0,5 eşiğinde %5, optimize eşikte %76 yakalama. |
-| 22 | **Mamdani kural tabanı** | 1:00 | **3 × 3 = 9 kural tablosu**, girdiler, ÜF'ler; ilk tasarımda neden değiştirdik. |
-| 23 | Triyaj sonuçları | 0:40 | 9 kuralın hepsi ateşleniyor; uzman grubunda %37 (6 kat); adım adım örnek. |
-| 24 | Sonuç | 0:40 | Makale iddiası vs bulgumuz tablosu. |
-| 25 | Sınırlılıklar | 0:20 | Kısaca. |
-| 26 | Canlı demo | — | Buradan koda geç (aşağıdaki bölüm 4). |
-| 27–28 | Kaynakça | 0:05 | "Kaynakçada 26 kaynak var" deyip geç. |
-| 29 | Teşekkürler | — | Sorular. |
+| 1 | Kapak | 0:20 | Makale, ne yaptığım: yeniden ürettim + karşılaştırdım + Mamdani kural sistemi ekledim. Ağırlık karşılaştırmada. |
+| 2 | Problem ve neden bulanık | 1:10 | Dolandırıcılık nadir (%5,9), doğruluk yanıltıcı (%94,1); klasik küme 0/1, bulanık μ ∈ [0,1]; gürültü kümesi. |
+| 3 | Makale | 0:30 | Künye, ODTÜ/Ankara, iddia: CBFCN 6 metriğin 5'inde en iyi. |
+| 4 | FKM | 0:50 | Amaç fonksiyonu, üyelik ve merkez güncelleme; m = 2. |
+| 5 | FKMN | 0:50 | Gürültü kümesi: her noktaya sabit δ; oyuncak örnekte merkezler bozulmuyor. |
+| 6 | CBFCN 7 adım | 1:00 | z = (x, y) ile kümeleme, x ile üyelik, α-kesim, küme başına model, Eş. 13, eşik. |
+| 7 | **CBFCN kural tabanı** | 0:50 | **Her küme bir kural.** EĞER Yaş … VE Muafiyet … O HALDE f_k. K2 (500 $) %17,5. Sugeno tipi. |
+| 8 | Makalenin bulguları | 0:50 | CBFCN-XGB 0,840; deney düzeni (33 model, 5 bölme); ama duyarlılık ≤ %20 (dikkat çek). |
+| 9 | Uygulamamız | 1:00 | 15.100 / 892 **birebir**; neyi birebir, neyi basitleştirdim (δ, α makalede yok); numpy ile sıfırdan. |
+| 10 | Karşılaştırma 1 | 0:50 | SIL.F: ham veride k = 4 tepe (makaleyle aynı); standartta ≈ 0 → makale ölçeklememiş. |
+| 11 | Karşılaştırma 2 | 0:40 | Dolandırıcılık 500 $ kümesinde birikiyor (Şekil 2 ile uyumlu); gürültü kümesi boş. |
+| 12 | **Karşılaştırma 3** | 1:15 | **Ana tablo.** CBFCN ±0,01 ile yeniden üretildi; fark geleneksel modellerde (RF 0,518 vs 0,816). |
+| 13 | Karşılaştırma 4 | 0:40 | Sıralama tersine döndü: makale CBFCN > CBFC > ML, biz ML > CBFC > CBFCN. |
+| 14 | Ablasyon | 0:50 | Gürültü kümesi tek başına etkisiz; belirleyici α-kesim. |
+| 15 | Eşik | 0:40 | 0,5 eşiğinde %5, optimize eşikte %76 yakalama. |
+| 16 | **Mamdani kural tabanı** | 1:15 | **3 × 3 = 9 kural tablosu**, girdiler, ÜF'ler; ilk tasarımda neden değiştirdik. |
+| 17 | Triyaj sonuçları | 0:50 | 9 kuralın hepsi ateşleniyor; uzman grubunda %37 (6 kat); adım adım örnek. |
+| 18 | Sonuç | 1:00 | Makale iddiası vs bulgumuz tablosu; sınırlılıklar ve gelecek çalışmalar. |
+| 19 | Canlı demo | — | Buradan koda geç (aşağıdaki bölüm 4). |
+| 20 | Kaynakça | 0:05 | "Kaynakçada 26 kaynak var" deyip geç. |
+| 21 | Teşekkürler | — | Sorular. |
 
 **Zaman sıkışırsa** atlanabilecekler: 5, 11, 13, 25 (bir cümleyle geç).
 
